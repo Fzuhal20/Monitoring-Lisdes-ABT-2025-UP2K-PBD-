@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;}
+  body{margin:0;}
+  [data-app]{
+    --bg:#eef3f9; --panel:#ffffff; --panel2:#f5f8fc; --border:#e4eaf3;
+    --text:#102a47; --muted:#6b7c92; --brand:#1668b0; --brandd:#0f4f8a; --brandsoft:#e7f0fa;
+    --accent:#f6a821; --green:#1f9d57; --amber:#dd9b06; --red:#d6453d;
+    --greensoft:#e4f6ec; --ambersoft:#fdf3da; --redsoft:#fbe7e6;
+    --side1:#0d2742; --side2:#103456;
+  }
+  [data-app][data-theme="dark"]{
+    --bg:#0b131c; --panel:#13202d; --panel2:#182634; --border:#23323f;
+    --text:#e7eef6; --muted:#8499ad; --brand:#3f93da; --brandd:#2a6fae; --brandsoft:#14304a;
+    --accent:#f6b53f; --green:#34b46e; --amber:#e6ad28; --red:#e25a52;
+    --greensoft:#0f3326; --ambersoft:#33290f; --redsoft:#341819;
+    --side1:#0a1622; --side2:#0e2235;
+  }
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  select,input,button{font-family:'Plus Jakarta Sans',sans-serif;}
+  input[type=date]::-webkit-calendar-picker-indicator{filter:var(--cal,none);}
+  [data-app][data-theme="dark"] input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.7);}
+  @keyframes sp{to{transform:rotate(360deg);}}
+  @keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+  @keyframes bar{from{width:0 !important;}}
+  @media print{
+    [data-noprint]{display:none !important;}
+    [data-main]{margin-left:0 !important;}
+    [data-app]{background:#fff !important;}
+  }
+</style>
+</helmet>
+
+<div data-app="" data-theme="{{ theme }}" style="min-height:100vh;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;-webkit-font-smoothing:antialiased;{{ brandVar }}">
+
+  <sc-if value="{{ loading }}" hint-placeholder-val="{{ true }}">
+    <div data-noprint="" style="position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:var(--bg);">
+      <div style="width:62px;height:62px;border-radius:18px;background:linear-gradient(135deg,var(--side1),var(--brand));display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(22,104,176,.35);">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M13 2L4.5 13.5H11l-1 8.5L19.5 10H13l0-8z" fill="#f6a821"></path></svg>
+      </div>
+      <div style="width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:sp .8s linear infinite;"></div>
+      <div style="font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.3px;">Memuat data dari Google Sheet…</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showError }}" hint-placeholder-val="{{ false }}">
+    <div style="margin:18px 24px 0;padding:16px 18px;border-radius:14px;background:var(--redsoft);border:1px solid var(--red);display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+      <span style="width:40px;height:40px;border-radius:11px;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;flex:none;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg></span>
+      <div style="flex:1;min-width:200px;"><div style="font-size:13.5px;font-weight:800;color:var(--red);">Gagal memuat data dari Google Sheet</div><div style="font-size:12px;color:var(--muted);font-weight:500;margin-top:2px;">Periksa koneksi internet atau coba beberapa saat lagi. {{ error }}</div></div>
+      <button onClick="{{ refresh }}" style="display:flex;align-items:center;gap:8px;padding:10px 16px;border:none;border-radius:11px;background:var(--red);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;flex:none;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>Coba Lagi</button>
+    </div>
+  </sc-if>
+
+  <!-- mobile drawer backdrop -->
+  <sc-if value="{{ drawerOpen }}" hint-placeholder-val="{{ false }}">
+    <div data-noprint="" onClick="{{ closeDrawer }}" style="position:fixed;inset:0;z-index:90;background:rgba(8,18,30,.5);backdrop-filter:blur(2px);"></div>
+  </sc-if>
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside data-noprint="" style="position:fixed;top:0;left:0;bottom:0;z-index:95;width:258px;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--side1),var(--side2));color:#fff;transform:{{ sidebarTransform }};transition:transform .28s cubic-bezier(.4,0,.2,1);box-shadow:6px 0 30px rgba(8,20,35,.16);">
+    <div style="padding:22px 20px 18px;display:flex;align-items:center;gap:13px;border-bottom:1px solid rgba(255,255,255,.08);">
+      <div style="width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#1c79c4,#0f4f8a);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 16px rgba(0,0,0,.3);">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none"><path d="M13 2L4.5 13.5H11l-1 8.5L19.5 10H13l0-8z" fill="#f6a821"></path></svg>
+      </div>
+      <div style="line-height:1.2;">
+        <div style="font-size:15px;font-weight:800;letter-spacing:.2px;">PLN UP2K</div>
+        <div style="font-size:10.5px;font-weight:600;color:rgba(255,255,255,.6);letter-spacing:.4px;">PAPUA BARAT DAYA</div>
+      </div>
+    </div>
+
+    <nav style="flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:3px;">
+      <div style="font-size:10px;font-weight:700;letter-spacing:1.2px;color:rgba(255,255,255,.38);padding:8px 12px 6px;">MENU UTAMA</div>
+      <button onClick="{{ goDashboard }}" style="display:flex;align-items:center;gap:12px;width:100%;padding:11px 13px;border:none;border-radius:11px;cursor:pointer;font-size:13.5px;font-weight:600;text-align:left;background:{{ navBg.dashboard }};color:{{ navColor.dashboard }};box-shadow:{{ navInd.dashboard }};" style-hover="background:rgba(255,255,255,.09);">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg>
+        Dashboard
+      </button>
+      <button onClick="{{ goProgress }}" style="display:flex;align-items:center;gap:12px;width:100%;padding:11px 13px;border:none;border-radius:11px;cursor:pointer;font-size:13.5px;font-weight:600;text-align:left;background:{{ navBg.progress }};color:{{ navColor.progress }};box-shadow:{{ navInd.progress }};" style-hover="background:rgba(255,255,255,.09);">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M7 14l3-4 3 2 4-6"></path></svg>
+        Progress Proyek
+      </button>
+      <button onClick="{{ goHarian }}" style="display:flex;align-items:center;gap:12px;width:100%;padding:11px 13px;border:none;border-radius:11px;cursor:pointer;font-size:13.5px;font-weight:600;text-align:left;background:{{ navBg.harian }};color:{{ navColor.harian }};box-shadow:{{ navInd.harian }};" style-hover="background:rgba(255,255,255,.09);">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2.5"></rect><path d="M3 9h18M8 2v4M16 2v4"></path></svg>
+        Monitoring Harian
+      </button>
+      <button onClick="{{ goPeta }}" style="display:flex;align-items:center;gap:12px;width:100%;padding:11px 13px;border:none;border-radius:11px;cursor:pointer;font-size:13.5px;font-weight:600;text-align:left;background:{{ navBg.peta }};color:{{ navColor.peta }};box-shadow:{{ navInd.peta }};" style-hover="background:rgba(255,255,255,.09);">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3L3 5.5v15L9 18l6 2.5L21 18V3l-6 2.5L9 3z"></path><path d="M9 3v15M15 5.5v15"></path></svg>
+        Peta Lokasi
+      </button>
+      <button onClick="{{ goFoto }}" style="display:flex;align-items:center;gap:12px;width:100%;padding:11px 13px;border:none;border-radius:11px;cursor:pointer;font-size:13.5px;font-weight:600;text-align:left;background:{{ navBg.foto }};color:{{ navColor.foto }};box-shadow:{{ navInd.foto }};" style-hover="background:rgba(255,255,255,.09);">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2.5"></rect><circle cx="12" cy="13" r="3.5"></circle><path d="M8 6l1.5-2h5L16 6"></path></svg>
+        Dokumentasi Foto
+      </button>
+      <button onClick="{{ goLaporan }}" style="display:flex;align-items:center;gap:12px;width:100%;padding:11px 13px;border:none;border-radius:11px;cursor:pointer;font-size:13.5px;font-weight:600;text-align:left;background:{{ navBg.laporan }};color:{{ navColor.laporan }};box-shadow:{{ navInd.laporan }};" style-hover="background:rgba(255,255,255,.09);">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M9 13h6M9 17h6"></path></svg>
+        Laporan
+      </button>
+      <button onClick="{{ goSetting }}" style="display:flex;align-items:center;gap:12px;width:100%;padding:11px 13px;border:none;border-radius:11px;cursor:pointer;font-size:13.5px;font-weight:600;text-align:left;background:{{ navBg.setting }};color:{{ navColor.setting }};box-shadow:{{ navInd.setting }};" style-hover="background:rgba(255,255,255,.09);">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0v-.2A1.6 1.6 0 0 0 7 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 14.1a1.6 1.6 0 0 0-1.5-1H1a2 2 0 0 1 0-4h.2A1.6 1.6 0 0 0 3 7a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 8 2.7 1.6 1.6 0 0 0 9 1.2V1a2 2 0 0 1 4 0v.2A1.6 1.6 0 0 0 16 2.7l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 21.3 9H21a2 2 0 0 1 0 4h-.2a1.6 1.6 0 0 0-1.4 2z"></path></svg>
+        Pengaturan
+      </button>
+    </nav>
+
+    <div style="padding:14px;border-top:1px solid rgba(255,255,255,.08);">
+      <div style="display:flex;align-items:center;gap:11px;padding:6px 4px;">
+        <div style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#f6a821;flex:none;">AU</div>
+        <div style="line-height:1.3;min-width:0;">
+          <div style="font-size:12.5px;font-weight:700;">Admin UP2K</div>
+          <div style="font-size:10.5px;color:rgba(255,255,255,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Monitoring Lisdes ABT</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <div data-main="" style="margin-left:{{ contentLeft }};transition:margin .28s;min-height:100vh;display:flex;flex-direction:column;">
+
+    <!-- topbar -->
+    <div data-noprint="" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 24px 4px;">
+        <div style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--muted);margin-right:2px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5z"></path></svg>FILTER
+        </div>
+        <select value="{{ f.kabupaten }}" onChange="{{ setKab }}" style="padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;outline:none;">
+          <option value="">Semua Kabupaten</option>
+          <sc-for list="{{ optKab }}" as="o" hint-placeholder-count="0"><option value="{{ o }}">{{ o }}</option></sc-for>
+        </select>
+        <select value="{{ f.distrik }}" onChange="{{ setDist }}" style="padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;outline:none;">
+          <option value="">Semua Distrik</option>
+          <sc-for list="{{ optDist }}" as="o" hint-placeholder-count="0"><option value="{{ o }}">{{ o }}</option></sc-for>
+        </select>
+        <select value="{{ f.desa }}" onChange="{{ setDesa }}" style="padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;outline:none;">
+          <option value="">Semua Desa</option>
+          <sc-for list="{{ optDesa }}" as="o" hint-placeholder-count="0"><option value="{{ o }}">{{ o }}</option></sc-for>
+        </select>
+        <select value="{{ f.kontrak }}" onChange="{{ setKontrak }}" style="padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;outline:none;max-width:200px;">
+          <option value="">Semua Kontrak</option>
+          <sc-for list="{{ optKontrak }}" as="o" hint-placeholder-count="0"><option value="{{ o }}">{{ o }}</option></sc-for>
+        </select>
+        <select value="{{ f.kategori }}" onChange="{{ setKat }}" style="padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;outline:none;">
+          <option value="">Semua Kategori</option>
+          <sc-for list="{{ optKat }}" as="o" hint-placeholder-count="0"><option value="{{ o }}">{{ o }}</option></sc-for>
+        </select>
+        <select value="{{ f.mitra }}" onChange="{{ setMitra }}" style="padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;outline:none;max-width:200px;">
+          <option value="">Semua Mitra</option>
+          <sc-for list="{{ optMitra }}" as="o" hint-placeholder-count="0"><option value="{{ o }}">{{ o }}</option></sc-for>
+        </select>
+        <sc-if value="{{ hasFilter }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ resetFilters }}" style="display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--redsoft);color:var(--red);font-size:12px;font-weight:700;cursor:pointer;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>Reset
+          </button>
+        </sc-if>
+      </div><header style="position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:14px;padding:13px 24px;background:var(--panel);border-bottom:1px solid var(--border);backdrop-filter:blur(8px);">
+      <button data-noprint="" onClick="{{ toggleDrawer }}" style="display:{{ burgerDisplay }};align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--border);border-radius:11px;background:var(--panel2);color:var(--text);cursor:pointer;flex:none;">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+      </button>
+      <div style="min-width:0;flex:1;">
+        <div style="font-size:17px;font-weight:800;letter-spacing:-.2px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ pageTitle }}</div>
+        <div style="font-size:12px;color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ pageSubtitle }}</div>
+      </div>
+
+      <div data-noprint="" style="display:{{ updateBoxDisplay }};flex-direction:column;align-items:flex-end;line-height:1.3;padding-right:6px;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--muted);">UPDATE TERAKHIR</div>
+        <div style="font-size:12.5px;font-weight:700;color:var(--brand);">{{ lastUpdate }}</div>
+      </div>
+
+      <button data-noprint="" onClick="{{ refresh }}" title="Refresh Data" style="display:flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--border);border-radius:11px;background:var(--panel2);color:var(--text);cursor:pointer;flex:none;" style-hover="background:var(--brandsoft);color:var(--brand);">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>
+      </button>
+      <button data-noprint="" onClick="{{ toggleTheme }}" title="Mode Gelap" style="display:flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--border);border-radius:11px;background:var(--panel2);color:var(--text);cursor:pointer;flex:none;" style-hover="background:var(--brandsoft);color:var(--brand);">
+        {{ themeIcon }}
+      </button>
+    </header>
+
+    <!-- filter bar -->
+    <sc-if value="{{ showFilters }}" hint-placeholder-val="{{ false }}">
+      
+    </sc-if>
+
+    <main style="flex:1;padding:20px 24px 40px;">
+
+      <!-- ============ DASHBOARD ============ -->
+      <sc-if value="{{ isDash }}" hint-placeholder-val="{{ true }}">
+       <div style="">
+        <!-- KPI grid -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;">
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;"><span style="font-size:12px;font-weight:700;color:var(--muted);">Jumlah Kontrak</span><span style="width:34px;height:34px;border-radius:10px;background:var(--brandsoft);color:var(--brand);display:flex;align-items:center;justify-content:center;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path></svg></span></div>
+            <div style="font-size:30px;font-weight:800;letter-spacing:-1px;line-height:1;">{{ kpi.kontrak }}</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:6px;font-weight:500;">kontrak aktif</div>
+          </div>
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;"><span style="font-size:12px;font-weight:700;color:var(--muted);">Jumlah Desa</span><span style="width:34px;height:34px;border-radius:10px;background:var(--brandsoft);color:var(--brand);display:flex;align-items:center;justify-content:center;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"></path></svg></span></div>
+            <div style="font-size:30px;font-weight:800;letter-spacing:-1px;line-height:1;">{{ kpi.desa }}</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:6px;font-weight:500;">desa terlayani</div>
+          </div>
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;"><span style="font-size:12px;font-weight:700;color:var(--muted);">Jumlah Mitra</span><span style="width:34px;height:34px;border-radius:10px;background:var(--brandsoft);color:var(--brand);display:flex;align-items:center;justify-content:center;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13A4 4 0 0 1 16 11"></path></svg></span></div>
+            <div style="font-size:30px;font-weight:800;letter-spacing:-1px;line-height:1;">{{ kpi.mitra }}</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:6px;font-weight:500;">mitra pelaksana</div>
+          </div>
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;"><span style="font-size:12px;font-weight:700;color:var(--muted);">Total Target</span><span style="width:34px;height:34px;border-radius:10px;background:var(--brandsoft);color:var(--brand);display:flex;align-items:center;justify-content:center;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1.4" fill="currentColor"></circle></svg></span></div>
+            <div style="font-size:26px;font-weight:800;letter-spacing:-.8px;line-height:1;">{{ kpi.targetFmt }}</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:6px;font-weight:500;">volume rencana</div>
+          </div>
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;"><span style="font-size:12px;font-weight:700;color:var(--muted);">Total Realisasi</span><span style="width:34px;height:34px;border-radius:10px;background:var(--greensoft);color:var(--green);display:flex;align-items:center;justify-content:center;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg></span></div>
+            <div style="font-size:26px;font-weight:800;letter-spacing:-.8px;line-height:1;color:var(--green);">{{ kpi.realFmt }}</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:6px;font-weight:500;">volume terealisasi</div>
+          </div>
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;"><span style="font-size:12px;font-weight:700;color:var(--muted);">Total Sisa</span><span style="width:34px;height:34px;border-radius:10px;background:var(--ambersoft);color:var(--amber);display:flex;align-items:center;justify-content:center;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span></div>
+            <div style="font-size:26px;font-weight:800;letter-spacing:-.8px;line-height:1;color:var(--amber);">{{ kpi.sisaFmt }}</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:6px;font-weight:500;">volume tersisa</div>
+          </div>
+          <div style="background: linear-gradient(155deg, #192d68, #536498); border-radius: 16px; padding: 18px; color: #fff">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;"><span style="font-size:12px;font-weight:700;opacity:.85;">Total Rencana Biaya</span><span style="width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"></rect><circle cx="12" cy="12" r="2.5"></circle><path d="M6 12h.01M18 12h.01"></path></svg></span></div>
+            <div title="{{ kpi.biayaFull }}" style="font-size:26px;font-weight:800;letter-spacing:-.8px;line-height:1;">{{ kpi.biayaFmt }}</div>
+            <div style="font-size:11px;opacity:.8;margin-top:6px;font-weight:500;">{{ kpi.biayaFull }}</div>
+          </div>
+          <div style="border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: 0px 1px 2px 0px #5364980a; border-color: #192d68; background: linear-gradient(180deg, #192d68, #536498)">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;"><span style="font-size: 12px; font-weight: 700; color: #ffffff">Kapasitas Gardu (Rencana)</span><span style="width:34px;height:34px;border-radius:10px;background:var(--ambersoft);color:var(--amber);display:flex;align-items:center;justify-content:center;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11l-1 8.5L19.5 10H13l0-8z"></path></svg></span></div>
+            <div style="font-size: 26px; font-weight: 800; letter-spacing: -.8px; line-height: 1; color: #ffffff">{{ kpi.gdKvaFmt }} <span style="font-size: 14px; font-weight: 700; color: #fbfdff">kVA</span></div>
+            <div style="font-size: 11.5px; color: #ffffff; margin-top: 6px; font-weight: 500">total kapasitas terpasang</div>
+          </div>
+          <div style="background: linear-gradient(180deg, #192d68, #536498); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: 0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04); border-color: #192d68">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;"><span style="font-size: 12px; font-weight: 700; color: #ffffff">Unit Gardu (Rencana)</span><span style="width:34px;height:34px;border-radius:10px;background:var(--brandsoft);color:var(--brand);display:flex;align-items:center;justify-content:center;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="2"></rect><path d="M8 8V5a4 4 0 0 1 8 0v3M9 14h6"></path></svg></span></div>
+            <div style="font-size: 30px; font-weight: 800; letter-spacing: -1px; line-height: 1; color: #ffffff">{{ kpi.gdUnitFmt }}</div>
+            <div style="font-size: 11.5px; color: #ffffff; margin-top: 6px; font-weight: 500">unit gardu distribusi</div>
+          </div>
+        </div>
+
+        <!-- network KPI row (JTM / JTR) -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px;">
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);display:flex;align-items:center;gap:16px;">
+            <div style="width:50px;height:50px;border-radius:14px;background:var(--brandsoft);color:var(--brand);display:flex;align-items:center;justify-content:center;flex:none;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2"></circle><circle cx="19" cy="6" r="2"></circle><circle cx="12" cy="18" r="2"></circle><path d="M5 8v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M12 12v4"></path></svg></div>
+            <div style="min-width:0;">
+              <div style="font-size:12px;font-weight:700;color:var(--muted);">Total Jaringan JTM</div>
+              <div style="font-size:28px;font-weight:800;letter-spacing:-1px;line-height:1.1;">{{ kpi.jtmFmt }} <span style="font-size:14px;font-weight:700;color:var(--muted);">kms</span></div>
+              <div style="font-size:11px;color:var(--muted);font-weight:500;">jaringan tegangan menengah</div>
+            </div>
+          </div>
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);display:flex;align-items:center;gap:16px;">
+            <div style="width:50px;height:50px;border-radius:14px;background:var(--greensoft);color:var(--green);display:flex;align-items:center;justify-content:center;flex:none;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="4" cy="7" r="1.6"></circle><circle cx="20" cy="7" r="1.6"></circle><path d="M4 8.5v1a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 9.5v-1"></path><path d="M8 11v3M12 11v4M16 11v3"></path></svg></div>
+            <div style="min-width:0;">
+              <div style="font-size:12px;font-weight:700;color:var(--muted);">Total Jaringan JTR</div>
+              <div style="font-size:28px;font-weight:800;letter-spacing:-1px;line-height:1.1;">{{ kpi.jtrFmt }} <span style="font-size:14px;font-weight:700;color:var(--muted);">kms</span></div>
+              <div style="font-size:11px;color:var(--muted);font-weight:500;">jaringan tegangan rendah</div>
+            </div>
+          </div>
+          <div style="background:linear-gradient(155deg,var(--side1),var(--brandd));border-radius:16px;padding:18px;color:#fff;box-shadow:0 8px 22px rgba(15,79,138,.22);display:flex;align-items:center;gap:16px;">
+            <div style="width:50px;height:50px;border-radius:14px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;flex:none;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg></div>
+            <div style="min-width:0;">
+              <div style="font-size:12px;font-weight:700;opacity:.85;">Total Panjang Jaringan</div>
+              <div style="font-size:28px;font-weight:800;letter-spacing:-1px;line-height:1.1;">{{ kpi.jaringanFmt }} <span style="font-size:14px;font-weight:700;opacity:.8;">kms</span></div>
+              <div style="font-size:11px;opacity:.8;font-weight:500;">JTM + JTR keseluruhan</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- progress + chart row -->
+        <div style="display:grid;grid-template-columns:{{ dashGridCols }};gap:14px;margin-top:14px;">
+          <!-- gauge -->
+          <div style="background:linear-gradient(155deg,var(--side1),var(--brandd));border-radius:16px;padding:22px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 26px rgba(15,79,138,.25);">
+            <div style="font-size:13px;font-weight:700;align-self:flex-start;margin-bottom:6px;opacity:.85;">Progress Keseluruhan</div>
+            <div style="position:relative;width:170px;height:170px;border-radius:50%;background:conic-gradient(#f6a821 {{ kpi.gaugePct }}, rgba(255,255,255,.16) 0);display:flex;align-items:center;justify-content:center;margin:6px 0;">
+              <div style="width:128px;height:128px;border-radius:50%;background:var(--side1);display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                <div style="font-size:36px;font-weight:800;letter-spacing:-1.5px;line-height:1;">{{ kpi.progressFmt }}</div>
+                <div style="font-size:10.5px;opacity:.7;margin-top:4px;font-weight:600;letter-spacing:.5px;">REALISASI / TARGET</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:18px;margin-top:10px;font-size:11.5px;">
+              <div style="text-align:center;"><div style="opacity:.65;">Realisasi</div><div style="font-weight:800;font-size:15px;">{{ kpi.realFmt }}</div></div>
+              <div style="width:1px;background:rgba(255,255,255,.18);"></div>
+              <div style="text-align:center;"><div style="opacity:.65;">Target</div><div style="font-weight:800;font-size:15px;">{{ kpi.targetFmt }}</div></div>
+            </div>
+          </div>
+
+          <!-- target vs realisasi -->
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+              <div style="font-size:14px;font-weight:800;">Target vs Realisasi per Kategori</div>
+              <div style="display:flex;gap:14px;font-size:11px;font-weight:600;color:var(--muted);">
+                <span style="display:flex;align-items:center;gap:6px;"><span style="width:11px;height:11px;border-radius:3px;background:var(--border);"></span>Target</span>
+                <span style="display:flex;align-items:center;gap:6px;"><span style="width:11px;height:11px;border-radius:3px;background:var(--brand);"></span>Realisasi</span>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:18px;">
+              <sc-for list="{{ catBars }}" as="c" hint-placeholder-count="3">
+                <div>
+                  <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;margin-bottom:7px;"><span>{{ c.name }}</span><span style="color:var(--muted);font-weight:600;">{{ c.realFmt }} / {{ c.targetFmt }} · <span style="color:var(--brand);font-weight:800;">{{ c.progressFmt }}</span></span></div>
+                  <div style="position:relative;height:22px;border-radius:7px;background:var(--panel2);overflow:hidden;">
+                    <div style="position:absolute;inset:0;width:{{ c.targetW }};background:var(--border);border-radius:7px;"></div>
+                    <div style="position:absolute;top:0;bottom:0;left:0;width:{{ c.realW }};background:linear-gradient(90deg,var(--brand),var(--brandd));border-radius:7px;animation:bar 1s ease;"></div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+
+        <!-- category cards -->
+        <div style="font-size:14px;font-weight:800;margin:22px 4px 12px;">Progress per Kategori</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;">
+          <sc-for list="{{ catCards }}" as="c" hint-placeholder-count="3">
+            <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);display:flex;gap:16px;align-items:center;">
+              <div style="position:relative;width:78px;height:78px;border-radius:50%;background:conic-gradient({{ c.color }} {{ c.gaugePct }}, var(--panel2) 0);display:flex;align-items:center;justify-content:center;flex:none;">
+                <div style="width:58px;height:58px;border-radius:50%;background:var(--panel);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:{{ c.color }};">{{ c.progressFmt }}</div>
+              </div>
+              <div style="min-width:0;">
+                <div style="font-size:15px;font-weight:800;margin-bottom:8px;">{{ c.name }}</div>
+                <div style="font-size:11.5px;color:var(--muted);line-height:1.7;">
+                  <div style="display:flex;justify-content:space-between;gap:14px;">Target <b style="color:var(--text);">{{ c.targetFmt }}</b></div>
+                  <div style="display:flex;justify-content:space-between;gap:14px;">Realisasi <b style="color:var(--green);">{{ c.realFmt }}</b></div>
+                </div>
+                <span style="display:inline-block;margin-top:8px;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:20px;background:{{ c.soft }};color:{{ c.color }};">{{ c.label }}</span>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+
+        <!-- uraian chart + donut -->
+        <div style="display:grid;grid-template-columns:{{ petaGridCols }};gap:14px;margin-top:22px;">
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px;">
+              <div style="font-size:14px;font-weight:800;">Rincian per Uraian Pekerjaan</div>
+              <div style="display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--panel2);border:1px solid var(--border);">
+                <button onClick="{{ setMetricReal }}" style="padding:5px 11px;border:none;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;{{ segReal }}">Realisasi</button>
+                <button onClick="{{ setMetricTarget }}" style="padding:5px 11px;border:none;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;{{ segTarget }}">Target</button>
+                <button onClick="{{ setMetricProgress }}" style="padding:5px 11px;border:none;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;{{ segProgress }}">Progress</button>
+              </div>
+            </div>
+            <div style="font-size:11.5px;color:var(--muted);margin-bottom:14px;">Klik salah satu uraian untuk memfilter seluruh dashboard</div>
+            <sc-if value="{{ hasUraian }}" hint-placeholder-val="{{ false }}">
+              <div style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:20px;background:var(--brandsoft);color:var(--brand);font-size:12px;font-weight:700;margin-bottom:12px;">{{ uraianLabel }}<span onClick="{{ clearUraian }}" style="cursor:pointer;font-weight:800;">✕</span></div>
+            </sc-if>
+            <div style="display:flex;flex-direction:column;gap:11px;max-height:380px;overflow-y:auto;padding-right:4px;">
+              <sc-for list="{{ uraianBars }}" as="u" hint-placeholder-count="8">
+                <div onClick="{{ u.onClick }}" style="cursor:pointer;padding:8px 10px;border-radius:10px;background:{{ u.rowBg }};" style-hover="background:var(--panel2);">
+                  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12px;margin-bottom:6px;">
+                    <span style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:7px;"><span style="width:8px;height:8px;border-radius:3px;background:{{ u.dot }};flex:none;"></span>{{ u.uraian }}</span>
+                    <span style="font-weight:800;color:{{ u.color }};flex:none;font-variant-numeric:tabular-nums;">{{ u.valFmt }}</span>
+                  </div>
+                  <div style="height:9px;border-radius:6px;background:var(--panel2);overflow:hidden;"><div style="height:100%;width:{{ u.w }};background:{{ u.color }};border-radius:6px;animation:bar 1s ease;"></div></div>
+                  <div style="display:flex;gap:14px;font-size:10.5px;color:var(--muted);font-weight:600;margin-top:5px;"><span>Target {{ u.targetFmt }}</span><span>Realisasi {{ u.realFmt }}</span><span>Progress {{ u.progressFmt }}</span></div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);display:flex;flex-direction:column;">
+            <div style="font-size:14px;font-weight:800;margin-bottom:4px;">Komposisi Volume</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-bottom:18px;">Pembagian target per kategori</div>
+            <div style="display:flex;justify-content:center;margin-bottom:18px;">
+              <div style="position:relative;width:160px;height:160px;border-radius:50%;background:{{ donutGradient }};display:flex;align-items:center;justify-content:center;">
+                <div style="width:104px;height:104px;border-radius:50%;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;"><div style="font-size:11px;color:var(--muted);font-weight:700;">TARGET</div><div style="font-size:18px;font-weight:800;letter-spacing:-.5px;">{{ kpi.targetFmt }}</div></div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <sc-for list="{{ donutSeg }}" as="s" hint-placeholder-count="3">
+                <div style="display:flex;align-items:center;gap:10px;font-size:12.5px;">
+                  <span style="width:12px;height:12px;border-radius:4px;background:{{ s.color }};flex:none;"></span>
+                  <span style="font-weight:700;flex:1;">{{ s.name }}</span>
+                  <span style="color:var(--muted);font-weight:600;">{{ s.targetFmt }}</span>
+                  <span style="font-weight:800;width:52px;text-align:right;">{{ s.pctFmt }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+
+        <!-- contract bars + mitra ranking -->
+        <div style="display:grid;grid-template-columns:{{ dashGrid2Cols }};gap:14px;margin-top:22px;">
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+            <div style="font-size:14px;font-weight:800;margin-bottom:4px;">Progress per Kontrak</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-bottom:16px;">Diurutkan dari progress tertinggi</div>
+            <div style="display:flex;flex-direction:column;gap:13px;max-height:360px;overflow-y:auto;padding-right:4px;">
+              <sc-for list="{{ contractBars }}" as="c" hint-placeholder-count="6">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:12px;margin-bottom:6px;gap:10px;">
+                    <span style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ c.short }} · <span style="color:var(--muted);font-weight:600;">{{ c.desa }}</span></span>
+                    <span style="font-weight:800;color:{{ c.color }};flex:none;">{{ c.progressFmt }}</span>
+                  </div>
+                  <div style="height:9px;border-radius:6px;background:var(--panel2);overflow:hidden;"><div style="height:100%;width:{{ c.w }};background:{{ c.color }};border-radius:6px;animation:bar 1s ease;"></div></div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+            <div style="font-size:14px;font-weight:800;margin-bottom:4px;">Ranking Mitra</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-bottom:16px;">Berdasarkan total realisasi</div>
+            <div style="display:flex;flex-direction:column;gap:10px;max-height:360px;overflow-y:auto;padding-right:4px;">
+              <sc-for list="{{ mitraRank }}" as="m" hint-placeholder-count="5">
+                <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--panel2);">
+                  <div style="width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex:none;background:{{ m.medalBg }};color:{{ m.medalColor }};">{{ m.rank }}</div>
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ m.mitra }}</div>
+                    <div style="height:5px;border-radius:4px;background:var(--border);margin-top:6px;overflow:hidden;"><div style="height:100%;width:{{ m.w }};background:var(--brand);border-radius:4px;"></div></div>
+                  </div>
+                  <div style="text-align:right;flex:none;">
+                    <div style="font-size:13px;font-weight:800;">{{ m.realFmt }}</div>
+                    <div style="font-size:10px;color:var(--muted);font-weight:600;">{{ m.kontrakCount }} kontrak</div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+       </div>
+      </sc-if>
+
+      <!-- ============ PROGRESS PROYEK ============ -->
+      <sc-if value="{{ isProgress }}" hint-placeholder-val="{{ false }}">
+       <div style="">
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);margin-bottom:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px;">
+            <div style="font-size:14px;font-weight:800;">Grafik Progress per Uraian Pekerjaan</div>
+            <div style="display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--panel2);border:1px solid var(--border);">
+              <button onClick="{{ setMetricReal }}" style="padding:5px 11px;border:none;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;{{ segReal }}">Realisasi</button>
+              <button onClick="{{ setMetricTarget }}" style="padding:5px 11px;border:none;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;{{ segTarget }}">Target</button>
+              <button onClick="{{ setMetricProgress }}" style="padding:5px 11px;border:none;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;{{ segProgress }}">Progress</button>
+            </div>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:14px;">Klik salah satu uraian untuk memfilter tabel di bawah</div>
+          <sc-if value="{{ hasUraian }}" hint-placeholder-val="{{ false }}">
+            <div style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:20px;background:var(--brandsoft);color:var(--brand);font-size:12px;font-weight:700;margin-bottom:12px;">{{ uraianLabel }}<span onClick="{{ clearUraian }}" style="cursor:pointer;font-weight:800;">✕</span></div>
+          </sc-if>
+          <div style="display:grid;grid-template-columns:{{ uraianGridCols }};gap:8px 24px;max-height:360px;overflow-y:auto;padding-right:4px;">
+            <sc-for list="{{ uraianBars }}" as="u" hint-placeholder-count="10">
+              <div onClick="{{ u.onClick }}" style="cursor:pointer;padding:8px 10px;border-radius:10px;background:{{ u.rowBg }};" style-hover="background:var(--panel2);">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12px;margin-bottom:6px;">
+                  <span style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:7px;"><span style="width:8px;height:8px;border-radius:3px;background:{{ u.dot }};flex:none;"></span>{{ u.uraian }}</span>
+                  <span style="font-weight:800;color:{{ u.color }};flex:none;font-variant-numeric:tabular-nums;">{{ u.valFmt }}</span>
+                </div>
+                <div style="height:9px;border-radius:6px;background:var(--panel2);overflow:hidden;"><div style="height:100%;width:{{ u.w }};background:{{ u.color }};border-radius:6px;animation:bar 1s ease;"></div></div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:{{ petaGridCols }};gap:14px;margin-bottom:14px;">
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px;">
+              <div style="font-size:14px;font-weight:800;">Kurva S — Rencana vs Realisasi</div>
+              <div style="display:flex;gap:16px;font-size:11.5px;font-weight:700;color:var(--muted);">
+                <span style="display:flex;align-items:center;gap:6px;"><span style="width:16px;height:3px;border-radius:2px;background:#2a6fdb;"></span>Rencana</span>
+                <span style="display:flex;align-items:center;gap:6px;"><span style="width:16px;height:3px;border-radius:2px;background:#d6453d;"></span>Realisasi</span>
+              </div>
+            </div>
+            <div style="font-size:11.5px;color:var(--muted);margin-bottom:14px;">Kurva kumulatif progres terhadap waktu · Deviasi <b style="color:var(--text);">{{ sDeviasi }}</b></div>
+            <svg viewBox="0 0 1000 340" style="width:100%;height:auto;display:block;" preserveAspectRatio="none">
+              <rect x="{{ svgPlotX }}" y="{{ svgPlotY }}" width="{{ svgPlotW }}" height="{{ svgPlotH }}" fill="var(--panel2)" stroke="var(--border)" />
+              <sc-for list="{{ sYGrid }}" as="g" hint-placeholder-count="6">
+                <line x1="{{ svgPlotX }}" x2="{{ svgPlotRight }}" y1="{{ g.y }}" y2="{{ g.y }}" stroke="var(--border)" stroke-width="1" />
+                <text x="38" y="{{ g.y }}" font-size="11" fill="var(--muted)" text-anchor="end" dominant-baseline="middle" font-family="Plus Jakarta Sans">{{ g.label }}</text>
+              </sc-for>
+              <sc-for list="{{ sXLabels }}" as="l" hint-placeholder-count="9">
+                <line x1="{{ l.x }}" x2="{{ l.x }}" y1="14" y2="310" stroke="var(--border)" stroke-width="0.5" opacity="0.5" />
+                <text x="{{ l.x }}" y="328" font-size="10" fill="var(--muted)" text-anchor="middle" font-family="Plus Jakarta Sans">{{ l.label }}</text>
+              </sc-for>
+              <polyline points="{{ sPlanPts }}" fill="none" stroke="#2a6fdb" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+              <polyline points="{{ sRealPts }}" fill="none" stroke="#d6453d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+            </svg>
+            <div style="font-size:10.5px;color:var(--muted);margin-top:8px;line-height:1.5;">Garis <b style="color:#2a6fdb;">Rencana</b> adalah kurva-S logistik standar; <b style="color:#d6453d;">Realisasi</b> dihitung dari akumulasi input harian terhadap total target.</div>
+          </div>
+
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);display:flex;flex-direction:column;">
+            <div style="font-size:14px;font-weight:800;margin-bottom:4px;">Rencana vs Realisasi</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">Per kategori pekerjaan</div>
+            <div style="display:flex;gap:14px;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:10px;">
+              <span style="display:flex;align-items:center;gap:6px;"><span style="width:11px;height:11px;border-radius:3px;background:#2a6fdb;"></span>Rencana</span>
+              <span style="display:flex;align-items:center;gap:6px;"><span style="width:11px;height:11px;border-radius:3px;background:#d6453d;"></span>Realisasi</span>
+            </div>
+            <div style="flex:1;display:flex;align-items:flex-end;justify-content:space-around;gap:10px;min-height:200px;">
+              <sc-for list="{{ rrBars }}" as="b" hint-placeholder-count="3">
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;">
+                  <div style="display:flex;align-items:flex-end;justify-content:center;gap:7px;height:170px;width:100%;">
+                    <div title="Rencana {{ b.targetFmt }}" style="width:30%;max-width:32px;height:{{ b.targetH }};min-height:3px;background:linear-gradient(180deg,#4f8fe6,#2a6fdb);border-radius:6px 6px 0 0;"></div>
+                    <div title="Realisasi {{ b.realFmt }}" style="width:30%;max-width:32px;height:{{ b.realH }};min-height:3px;background:linear-gradient(180deg,#e06b63,#d6453d);border-radius:6px 6px 0 0;"></div>
+                  </div>
+                  <div style="font-size:12px;font-weight:800;margin-top:8px;">{{ b.name }}</div>
+                  <div style="font-size:10.5px;color:var(--muted);font-weight:600;">{{ b.progressFmt }}</div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <div style="display:flex;gap:8px;">
+            <span style="font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:20px;background:var(--greensoft);color:var(--green);">● ≥80% Baik</span>
+            <span style="font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:20px;background:var(--ambersoft);color:var(--amber);">● 50–79% Sedang</span>
+            <span style="font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:20px;background:var(--redsoft);color:var(--red);">● &lt;50% Rendah</span>
+          </div>
+          <div style="flex:1;"></div>
+          <button onClick="{{ exportDetailXls }}" style="display:flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:var(--green);font-size:12.5px;font-weight:700;cursor:pointer;" style-hover="background:var(--greensoft);">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg>Export Excel
+          </button>
+        </div>
+
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+          <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:12.5px;min-width:880px;">
+              <thead>
+                <tr style="background:var(--panel2);text-align:left;color:var(--muted);">
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;">NO KONTRAK</th>
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;">DESA</th>
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;">KAT.</th>
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;">KODE</th>
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;">URAIAN</th>
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;text-align:right;">TARGET</th>
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;text-align:right;">REAL.</th>
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;text-align:right;">SISA</th>
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;min-width:150px;">PROGRESS</th>
+                </tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{ detailRows }}" as="r" hint-placeholder-count="12">
+                  <tr style="border-top:1px solid var(--border);">
+                    <td style="padding:11px 14px;font-weight:700;white-space:nowrap;">{{ r.short }}</td>
+                    <td style="padding:11px 14px;">{{ r.desa }}</td>
+                    <td style="padding:11px 14px;"><span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:6px;background:var(--brandsoft);color:var(--brand);">{{ r.kategori }}</span></td>
+                    <td style="padding:11px 14px;color:var(--muted);white-space:nowrap;">{{ r.kode }}</td>
+                    <td style="padding:11px 14px;max-width:230px;">{{ r.uraian }}</td>
+                    <td style="padding:11px 14px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;">{{ r.targetFmt }}</td>
+                    <td style="padding:11px 14px;text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:var(--green);">{{ r.realFmt }}</td>
+                    <td style="padding:11px 14px;text-align:right;font-variant-numeric:tabular-nums;color:var(--amber);">{{ r.sisaFmt }}</td>
+                    <td style="padding:11px 14px;">
+                      <div style="display:flex;align-items:center;gap:9px;">
+                        <div style="flex:1;height:7px;border-radius:5px;background:var(--panel2);overflow:hidden;min-width:60px;"><div style="height:100%;width:{{ r.w }};background:{{ r.color }};border-radius:5px;"></div></div>
+                        <span style="font-size:11.5px;font-weight:800;color:{{ r.color }};width:46px;text-align:right;font-variant-numeric:tabular-nums;">{{ r.progressFmt }}</span>
+                      </div>
+                    </td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-top:1px solid var(--border);flex-wrap:wrap;gap:10px;">
+            <div style="font-size:12px;color:var(--muted);font-weight:600;">{{ detailInfo }}</div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button onClick="{{ progPrev }}" style="width:34px;height:34px;border:1px solid var(--border);border-radius:9px;background:var(--panel);color:var(--text);cursor:pointer;font-weight:800;">‹</button>
+              <span style="font-size:12.5px;font-weight:700;padding:0 4px;">{{ progPageInfo }}</span>
+              <button onClick="{{ progNext }}" style="width:34px;height:34px;border:1px solid var(--border);border-radius:9px;background:var(--panel);color:var(--text);cursor:pointer;font-weight:800;">›</button>
+            </div>
+          </div>
+        </div>
+       </div>
+      </sc-if>
+
+      <!-- ============ MONITORING HARIAN ============ -->
+      <sc-if value="{{ isHarian }}" hint-placeholder-val="{{ false }}">
+       <div style="">
+        <div data-noprint="" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+          <div style="position:relative;flex:1;min-width:220px;">
+            <svg style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4-4"></path></svg>
+            <input value="{{ hSearch }}" onInput="{{ setHSearch }}" placeholder="Cari desa, mitra, uraian, keterangan…" style="width:100%;padding:10px 12px 10px 36px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:var(--text);font-size:13px;outline:none;">
+          </div>
+          <input type="date" value="{{ hFrom }}" onInput="{{ setHFrom }}" style="padding:9px 12px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:var(--text);font-size:12.5px;font-weight:600;outline:none;">
+          <span style="color:var(--muted);font-size:12px;font-weight:700;">s/d</span>
+          <input type="date" value="{{ hTo }}" onInput="{{ setHTo }}" style="padding:9px 12px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:var(--text);font-size:12.5px;font-weight:600;outline:none;">
+          <select value="{{ hMitra }}" onChange="{{ setHMitra }}" style="padding:9px 12px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;outline:none;max-width:190px;">
+            <option value="">Semua Mitra</option>
+            <sc-for list="{{ optHMitra }}" as="o" hint-placeholder-count="0"><option value="{{ o }}">{{ o }}</option></sc-for>
+          </select>
+          <select value="{{ hKat }}" onChange="{{ setHKat }}" style="padding:9px 12px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;outline:none;">
+            <option value="">Semua Kategori</option>
+            <sc-for list="{{ optHKat }}" as="o" hint-placeholder-count="0"><option value="{{ o }}">{{ o }}</option></sc-for>
+          </select>
+          <button onClick="{{ exportHarianXls }}" style="display:flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:var(--green);font-size:12.5px;font-weight:700;cursor:pointer;" style-hover="background:var(--greensoft);">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg>Excel
+          </button>
+        </div>
+
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);margin-bottom:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px;">
+            <div style="font-size:14px;font-weight:800;">Grafik Progress Harian</div>
+            <div style="display:flex;gap:16px;font-size:11.5px;font-weight:700;color:var(--muted);">
+              <span style="display:flex;align-items:center;gap:6px;"><span style="width:11px;height:11px;border-radius:3px;background:var(--brand);"></span>Realisasi harian</span>
+              <span style="display:flex;align-items:center;gap:6px;"><span style="width:16px;height:3px;border-radius:2px;background:var(--green);"></span>Akumulasi</span>
+            </div>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:12px;">Volume realisasi per tanggal input &amp; kurva akumulasinya</div>
+          <sc-if value="{{ dHasData }}" hint-placeholder-val="{{ true }}">
+            <svg viewBox="0 0 1000 340" style="width:100%;height:auto;display:block;" preserveAspectRatio="none">
+              <line x1="{{ svgPlotX }}" x2="{{ svgPlotRight }}" y1="310" y2="310" stroke="var(--border)" stroke-width="1" />
+              <sc-for list="{{ dayRects }}" as="d" hint-placeholder-count="6">
+                <rect x="{{ d.x }}" y="{{ d.y }}" width="{{ d.w }}" height="{{ d.h }}" rx="3" fill="url(#dayGrad)" />
+                <text x="{{ d.cx }}" y="328" font-size="10" fill="var(--muted)" text-anchor="middle" font-family="Plus Jakarta Sans">{{ d.label }}</text>
+              </sc-for>
+              <polyline points="{{ dCumPts }}" fill="none" stroke="var(--green)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+              <sc-for list="{{ dCumDots }}" as="p" hint-placeholder-count="6">
+                <circle cx="{{ p.cx }}" cy="{{ p.cy }}" r="3.5" fill="var(--green)" stroke="var(--panel)" stroke-width="1.5" />
+              </sc-for>
+              <defs><linearGradient id="dayGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f8fe6" /><stop offset="1" stop-color="var(--brand)" /></linearGradient></defs>
+            </svg>
+          </sc-if>
+          <sc-if value="{{ harianEmpty }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:30px;text-align:center;color:var(--muted);font-size:13px;font-weight:600;">Belum ada data harian untuk ditampilkan pada grafik.</div>
+          </sc-if>
+        </div>
+
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+          <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:12.5px;min-width:920px;">
+              <thead>
+                <tr style="background:var(--panel2);text-align:left;color:var(--muted);">
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;">TANGGAL</th>
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;">DESA</th>
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;">MITRA</th>
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;">KAT.</th>
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;">URAIAN</th>
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;text-align:right;">REAL.</th>
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;">SAT.</th>
+                  <th style="padding:13px 14px;font-weight:700;font-size:11px;letter-spacing:.4px;">KETERANGAN</th>
+                </tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{ harianRows }}" as="r" hint-placeholder-count="8">
+                  <tr style="border-top:1px solid var(--border);">
+                    <td style="padding:11px 14px;white-space:nowrap;font-weight:700;">{{ r.tanggal }}</td>
+                    <td style="padding:11px 14px;max-width:200px;">{{ r.desa }}</td>
+                    <td style="padding:11px 14px;white-space:nowrap;">{{ r.mitra }}</td>
+                    <td style="padding:11px 14px;"><span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:6px;background:var(--brandsoft);color:var(--brand);">{{ r.kategori }}</span></td>
+                    <td style="padding:11px 14px;">{{ r.uraian }}</td>
+                    <td style="padding:11px 14px;text-align:right;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums;">{{ r.realFmt }}</td>
+                    <td style="padding:11px 14px;color:var(--muted);">{{ r.satuan }}</td>
+                    <td style="padding:11px 14px;"><span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;background:var(--greensoft);color:var(--green);">{{ r.ket }}</span></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <sc-if value="{{ harianEmpty }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:40px;text-align:center;color:var(--muted);font-size:13px;font-weight:600;">Tidak ada data input harian sesuai filter.</div>
+          </sc-if>
+          <div style="padding:12px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);font-weight:600;">{{ harianInfo }}</div>
+        </div>
+       </div>
+      </sc-if>
+
+      <!-- ============ PETA LOKASI ============ -->
+      <sc-if value="{{ isPeta }}" hint-placeholder-val="{{ false }}">
+       <div style="display:grid;grid-template-columns:{{ petaGridCols }};gap:14px;">
+        <div style="min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:16px 18px 0;">
+            <div>
+              <div style="font-size:14px;font-weight:800;">Peta Sebaran Lokasi Pekerjaan</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">{{ mapCount }} titik kontrak · klik penanda untuk detail · warna = status progress</div>
+            </div>
+            <div style="display:flex;gap:12px;font-size:11px;font-weight:700;color:var(--muted);">
+              <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:var(--green);"></span>≥80%</span>
+              <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:var(--amber);"></span>50–79%</span>
+              <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:var(--red);"></span>&lt;50%</span>
+            </div>
+          </div>
+          <div style="position:relative;padding:14px 18px 18px;">
+            <sc-if value="{{ mapHasPts }}" hint-placeholder-val="{{ true }}">
+              <svg viewBox="0 0 1000 620" style="width:100%;height:auto;display:block;border-radius:12px;background:linear-gradient(160deg,#eaf2fb,#dce9f6);">
+                <defs>
+                  <radialGradient id="seaGlow" cx="42%" cy="40%" r="65%"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"></stop><stop offset="1" stop-color="#cfe0f2" stop-opacity="0"></stop></radialGradient>
+                </defs>
+                <rect x="0" y="0" width="1000" height="620" fill="url(#seaGlow)"></rect>
+                <sc-for list="{{ mapGX }}" as="g" hint-placeholder-count="5">
+                  <line x1="{{ g.x }}" x2="{{ g.x }}" y1="20" y2="600" stroke="#9bb8d6" stroke-width="0.7" stroke-dasharray="3 5" opacity="0.6"></line>
+                  <text x="{{ g.x }}" y="14" font-size="10" fill="#6f89a6" text-anchor="middle" font-family="Plus Jakarta Sans">{{ g.label }}</text>
+                </sc-for>
+                <sc-for list="{{ mapGY }}" as="g" hint-placeholder-count="5">
+                  <line x1="20" x2="980" y1="{{ g.y }}" y2="{{ g.y }}" stroke="#9bb8d6" stroke-width="0.7" stroke-dasharray="3 5" opacity="0.6"></line>
+                  <text x="24" y="{{ g.y }}" font-size="10" fill="#6f89a6" dominant-baseline="middle" font-family="Plus Jakarta Sans">{{ g.label }}</text>
+                </sc-for>
+                <sc-for list="{{ mapMarkers }}" as="m" hint-placeholder-count="8">
+                  <g onClick="{{ m.onClick }}" style="cursor:pointer;" opacity="{{ m.op }}">
+                    <circle cx="{{ m.cx }}" cy="{{ m.cy }}" r="{{ m.r }}" fill="{{ m.color }}" stroke="#ffffff" stroke-width="2.5"></circle>
+                    <circle cx="{{ m.cx }}" cy="{{ m.cy }}" r="{{ m.r }}" fill="none" stroke="{{ m.ring }}" stroke-width="2.5" opacity="0.35" style="transform-box:fill-box;transform-origin:center;"></circle>
+                  </g>
+                </sc-for>
+              </svg>
+              <sc-if value="{{ selMarker }}" hint-placeholder-val="{{ false }}">
+                <div style="position:absolute;top:26px;right:30px;width:248px;background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 34px rgba(16,42,71,.18);padding:15px;">
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                    <div style="font-size:13px;font-weight:800;line-height:1.35;">{{ selMarker.desa }}</div>
+                    <span onClick="{{ clearSel }}" style="cursor:pointer;color:var(--muted);font-weight:800;font-size:14px;line-height:1;">✕</span>
+                  </div>
+                  <div style="display:inline-block;margin-top:8px;font-size:18px;font-weight:800;color:{{ selMarker.color }};">{{ selMarker.progressFmt }}</div>
+                  <div style="font-size:11px;color:var(--muted);font-weight:600;line-height:1.9;margin-top:6px;border-top:1px solid var(--border);padding-top:8px;">
+                    <div style="display:flex;justify-content:space-between;gap:10px;"><span>Distrik</span><b style="color:var(--text);">{{ selMarker.distrik }}</b></div>
+                    <div style="display:flex;justify-content:space-between;gap:10px;"><span>Kabupaten</span><b style="color:var(--text);">{{ selMarker.kabupaten }}</b></div>
+                    <div style="display:flex;justify-content:space-between;gap:10px;"><span>Mitra</span><b style="color:var(--text);text-align:right;">{{ selMarker.mitra }}</b></div>
+                    <div style="display:flex;justify-content:space-between;gap:10px;"><span>Koordinat</span><b style="color:var(--text);font-variant-numeric:tabular-nums;">{{ selMarker.latFmt }}, {{ selMarker.lonFmt }}</b></div>
+                  </div>
+                </div>
+              </sc-if>
+            </sc-if>
+          </div>
+        </div>
+        <div style="min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);display:flex;flex-direction:column;">
+          <div style="font-size:14px;font-weight:800;margin-bottom:4px;">Daftar Lokasi Pekerjaan</div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:14px;">{{ lokasiCount }} desa</div>
+          <div style="display:flex;flex-direction:column;gap:9px;overflow-y:auto;max-height:380px;padding-right:4px;">
+            <sc-for list="{{ lokasiRows }}" as="l" hint-placeholder-count="6">
+              <div style="display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;background:var(--panel2);">
+                <div style="width:34px;height:34px;border-radius:10px;background:{{ l.soft }};color:{{ l.color }};display:flex;align-items:center;justify-content:center;flex:none;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ l.desa }}</div>
+                  <div style="font-size:10.5px;color:var(--muted);font-weight:600;">{{ l.distrik }}, {{ l.kabupaten }} · {{ l.kontrakCount }} kontrak</div>
+                </div>
+                <span style="font-size:12px;font-weight:800;color:{{ l.color }};flex:none;">{{ l.progressFmt }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+       </div>
+      </sc-if>
+
+      <!-- ============ DOKUMENTASI FOTO ============ -->
+      <sc-if value="{{ isFoto }}" hint-placeholder-val="{{ false }}">
+       <div style="">
+        <div style="display:flex;align-items:center;gap:10px;padding:13px 16px;border-radius:14px;background:var(--ambersoft);color:var(--amber);font-size:12.5px;font-weight:700;margin-bottom:16px;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>
+          Galeri menampilkan placeholder. Siap membaca kolom <b style="font-family:monospace;">Link Foto</b> dari sheet INPUT_HARIAN / DOKUMENTASI saat ditambahkan.
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;">
+          <sc-for list="{{ fotoRows }}" as="p" hint-placeholder-count="8">
+            <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+              <div style="height:140px;background:repeating-linear-gradient(45deg,var(--panel2),var(--panel2) 12px,var(--bg) 12px,var(--bg) 24px);display:flex;align-items:center;justify-content:center;color:var(--muted);">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2.5"></rect><circle cx="9" cy="11" r="2"></circle><path d="M3 17l5-4 4 3 3-2 6 5"></path></svg>
+              </div>
+              <div style="padding:13px 14px;">
+                <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ p.uraian }}</div>
+                <div style="font-size:10.5px;color:var(--muted);font-weight:600;margin-top:4px;">{{ p.desa }} · {{ p.tanggal }}</div>
+                <span style="display:inline-block;margin-top:9px;font-size:10px;font-weight:800;padding:3px 9px;border-radius:6px;background:var(--brandsoft);color:var(--brand);">{{ p.kategori }}</span>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+       </div>
+      </sc-if>
+
+      <!-- ============ LAPORAN ============ -->
+      <sc-if value="{{ isLaporan }}" hint-placeholder-val="{{ false }}">
+       <div style="">
+        <div data-noprint="" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+          <span style="font-size:12px;font-weight:700;color:var(--muted);">Periode (riwayat harian):</span>
+          <input type="date" value="{{ hFrom }}" onInput="{{ setHFrom }}" style="padding:9px 12px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:var(--text);font-size:12.5px;font-weight:600;outline:none;">
+          <span style="color:var(--muted);font-size:12px;font-weight:700;">s/d</span>
+          <input type="date" value="{{ hTo }}" onInput="{{ setHTo }}" style="padding:9px 12px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:var(--text);font-size:12.5px;font-weight:600;outline:none;">
+          <div style="flex:1;"></div>
+          <button onClick="{{ exportPdf }}" style="display:flex;align-items:center;gap:7px;padding:10px 16px;border:none;border-radius:11px;background:var(--red);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"></path></svg>Cetak / PDF
+          </button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;">
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+            <div style="display:flex;align-items:center;gap:11px;margin-bottom:14px;"><span style="width:40px;height:40px;border-radius:12px;background:var(--brandsoft);color:var(--brand);display:flex;align-items:center;justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><rect x="7" y="11" width="3" height="6"></rect><rect x="12" y="7" width="3" height="10"></rect><rect x="17" y="13" width="3" height="4"></rect></svg></span><div><div style="font-size:14px;font-weight:800;">Laporan Keseluruhan</div><div style="font-size:11px;color:var(--muted);font-weight:600;">Rekap progress total proyek</div></div></div>
+            <div style="font-size:12px;color:var(--muted);line-height:2;border-top:1px solid var(--border);padding-top:12px;">
+              <div style="display:flex;justify-content:space-between;">Progress <b style="color:var(--brand);">{{ kpi.progressFmt }}</b></div>
+              <div style="display:flex;justify-content:space-between;">Target / Realisasi <b style="color:var(--text);">{{ kpi.targetFmt }} / {{ kpi.realFmt }}</b></div>
+            </div>
+            <button onClick="{{ exportDetailXls }}" style="margin-top:14px;width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--green);font-size:12px;font-weight:700;cursor:pointer;">↓ Export Excel</button>
+          </div>
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+            <div style="display:flex;align-items:center;gap:11px;margin-bottom:14px;"><span style="width:40px;height:40px;border-radius:12px;background:var(--brandsoft);color:var(--brand);display:flex;align-items:center;justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path></svg></span><div><div style="font-size:14px;font-weight:800;">Laporan per Kontrak</div><div style="font-size:11px;color:var(--muted);font-weight:600;">{{ kpi.kontrak }} kontrak</div></div></div>
+            <div style="font-size:12px;color:var(--muted);border-top:1px solid var(--border);padding-top:12px;line-height:1.7;">Rincian target, realisasi, sisa &amp; progress untuk setiap nomor kontrak.</div>
+            <button onClick="{{ exportKontrakXls }}" style="margin-top:14px;width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--green);font-size:12px;font-weight:700;cursor:pointer;">↓ Export Excel</button>
+          </div>
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+            <div style="display:flex;align-items:center;gap:11px;margin-bottom:14px;"><span style="width:40px;height:40px;border-radius:12px;background:var(--brandsoft);color:var(--brand);display:flex;align-items:center;justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path></svg></span><div><div style="font-size:14px;font-weight:800;">Laporan per Mitra</div><div style="font-size:11px;color:var(--muted);font-weight:600;">{{ kpi.mitra }} mitra pelaksana</div></div></div>
+            <div style="font-size:12px;color:var(--muted);border-top:1px solid var(--border);padding-top:12px;line-height:1.7;">Ranking realisasi &amp; progress masing-masing mitra.</div>
+            <button onClick="{{ exportMitraXls }}" style="margin-top:14px;width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--green);font-size:12px;font-weight:700;cursor:pointer;">↓ Export Excel</button>
+          </div>
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+            <div style="display:flex;align-items:center;gap:11px;margin-bottom:14px;"><span style="width:40px;height:40px;border-radius:12px;background:var(--brandsoft);color:var(--brand);display:flex;align-items:center;justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg></span><div><div style="font-size:14px;font-weight:800;">Laporan per Kategori</div><div style="font-size:11px;color:var(--muted);font-weight:600;">JTM · JTR · GARDU</div></div></div>
+            <div style="font-size:12px;color:var(--muted);border-top:1px solid var(--border);padding-top:12px;line-height:1.7;">Agregasi target, realisasi &amp; progress per kategori pekerjaan.</div>
+            <button onClick="{{ exportKategoriXls }}" style="margin-top:14px;width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--green);font-size:12px;font-weight:700;cursor:pointer;">↓ Export Excel</button>
+          </div>
+        </div>
+       </div>
+      </sc-if>
+
+      <!-- ============ PENGATURAN ============ -->
+      <sc-if value="{{ isSetting }}" hint-placeholder-val="{{ false }}">
+       <div style="max-width:720px;display:flex;flex-direction:column;gap:14px;">
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:22px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+          <div style="font-size:14px;font-weight:800;margin-bottom:16px;">Sumber Data</div>
+          <div style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:13px;background:var(--panel2);margin-bottom:12px;">
+            <span style="width:42px;height:42px;border-radius:12px;background:{{ connSoft }};color:{{ connColor }};display:flex;align-items:center;justify-content:center;flex:none;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"></path></svg></span>
+            <div style="flex:1;"><div style="font-size:13px;font-weight:800;color:{{ connColor }};">{{ connLabel }}</div><div style="font-size:11.5px;color:var(--muted);font-weight:600;">Google Sheets — terpublikasi (CSV)</div></div>
+          </div>
+          <div style="font-size:12px;line-height:2.1;color:var(--muted);">
+            <div style="display:flex;justify-content:space-between;gap:14px;"><span>Baris REKAP_PROGRESS</span><b style="color:var(--text);font-variant-numeric:tabular-nums;">{{ rekapCount }}</b></div>
+            <div style="display:flex;justify-content:space-between;gap:14px;"><span>Baris INPUT_HARIAN</span><b style="color:var(--text);font-variant-numeric:tabular-nums;">{{ harianCount }}</b></div>
+            <div style="display:flex;justify-content:space-between;gap:14px;"><span>Master Kontrak</span><b style="color:var(--text);font-variant-numeric:tabular-nums;">{{ kontrakCount }}</b></div>
+            <div style="display:flex;justify-content:space-between;gap:14px;"><span>Update terakhir</span><b style="color:var(--brand);">{{ lastUpdate }}</b></div>
+          </div>
+        </div>
+
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:22px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+          <div style="font-size:14px;font-weight:800;margin-bottom:6px;">Sinkronisasi</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:16px;">Tarik ulang data terbaru langsung dari Google Sheet. Dashboard menghitung Progress, Persentase, Ranking &amp; Ringkasan secara otomatis — spreadsheet hanya menyimpan Target, Realisasi, dan Sisa.</div>
+          <button onClick="{{ refresh }}" style="display:flex;align-items:center;gap:9px;padding:11px 18px;border:none;border-radius:12px;background:var(--brand);color:#fff;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 6px 16px rgba(22,104,176,.25);">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>Refresh Data Sekarang
+          </button>
+        </div>
+
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:22px;box-shadow:0 1px 2px rgba(16,42,71,.04),0 8px 22px rgba(16,42,71,.04);">
+          <div style="font-size:14px;font-weight:800;margin-bottom:6px;">Tentang</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.8;">Data bersumber dari aplikasi <b style="color:var(--text);">AppSheet</b> yang tersambung ke <b style="color:var(--text);">Google Sheet</b>. Dashboard ini bersifat read-only untuk monitoring proyek Listrik Desa (Lisdes) ABT pada UP2K Papua Barat Daya.</div>
+        </div>
+       </div>
+      </sc-if>
+
+    </main>
+  </div>
+
+  <!-- mobile bottom nav -->
+  <sc-if value="{{ isMobile }}" hint-placeholder-val="{{ false }}">
+    <nav data-noprint="" style="position:fixed;bottom:0;left:0;right:0;z-index:80;display:flex;justify-content:space-around;background:var(--panel);border-top:1px solid var(--border);padding:6px 4px;box-shadow:0 -4px 20px rgba(8,20,35,.08);">
+      <button onClick="{{ goDashboard }}" style="display:flex;flex-direction:column;align-items:center;gap:3px;border:none;background:none;cursor:pointer;padding:6px 10px;font-size:9.5px;font-weight:700;color:{{ mnav.dashboard }};">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg>Dash
+      </button>
+      <button onClick="{{ goProgress }}" style="display:flex;flex-direction:column;align-items:center;gap:3px;border:none;background:none;cursor:pointer;padding:6px 10px;font-size:9.5px;font-weight:700;color:{{ mnav.progress }};">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M7 14l3-4 3 2 4-6"></path></svg>Progress
+      </button>
+      <button onClick="{{ goHarian }}" style="display:flex;flex-direction:column;align-items:center;gap:3px;border:none;background:none;cursor:pointer;padding:6px 10px;font-size:9.5px;font-weight:700;color:{{ mnav.harian }};">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2.5"></rect><path d="M3 9h18M8 2v4M16 2v4"></path></svg>Harian
+      </button>
+      <button onClick="{{ goLaporan }}" style="display:flex;flex-direction:column;align-items:center;gap:3px;border:none;background:none;cursor:pointer;padding:6px 10px;font-size:9.5px;font-weight:700;color:{{ mnav.laporan }};">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path></svg>Laporan
+      </button>
+      <button onClick="{{ goSetting }}" style="display:flex;flex-direction:column;align-items:center;gap:3px;border:none;background:none;cursor:pointer;padding:6px 10px;font-size:9.5px;font-weight:700;color:{{ mnav.setting }};">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8M4.6 9a1.6 1.6 0 0 0-.3-1.8"></path></svg>Atur
+      </button>
+    </nav>
+  </sc-if>
+
+  <template id="__bundler_thumbnail">
+    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#103456"></rect><path d="M54 22L38 56h13l-2 22 25-32H58l0-24z" fill="#f6a821"></path></svg>
+  </template>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:&quot;100%&quot;,&quot;height&quot;:760},&quot;brandColor&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#1668b0&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;defaultTheme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  state = {
+    loading: true, error: null,
+    rekap: [], harian: [], kontrakMap: {}, kontrakCount: 0, budget: [], budgetTotal: null,
+    lastUpdate: '',
+    page: 'dashboard',
+    theme: 'light',
+    vw: (typeof window !== 'undefined' ? window.innerWidth : 1280),
+    drawer: false,
+    filters: { kabupaten: '', distrik: '', desa: '', kontrak: '', kategori: '', mitra: '', uraian: '' },
+    uraianMetric: 'real',
+    progPage: 1,
+    selDesa: null,
+    hSearch: '', hFrom: '', hTo: '', hMitra: '', hKat: '',
+  };
+
+  BASE = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTZjWJqxS3SkVXvS7XPnKX2RP2H1vub5i1BUiuDx8cw1IQGQilX83wfxywmlVDKC74ljOnMoKZu3nvU/pub";
+  GID = { rekap: '263487089', harian: '1429957323', kontrak: '681022683' };
+  BUDGET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTjRMty2N5eKXqkllSO8YFkM2kjVetMbeInSbAnjSfCg3sSR7hKuKkT1eTpmGaUjXSddDte0u80dTpf/pub?output=csv";
+
+  componentDidMount() {
+    if (this.props.defaultTheme === 'dark') this.setState({ theme: 'dark' });
+    this.load();
+    this._onResize = () => this.setState({ vw: window.innerWidth });
+    window.addEventListener('resize', this._onResize);
+  }
+  componentWillUnmount() { window.removeEventListener('resize', this._onResize); }
+
+  url(gid) { return this.BASE + "?gid=" + gid + "&single=true&output=csv&_=" + Date.now(); }
+
+  parseCSV(text) {
+    const rows = []; let row = [], field = '', i = 0, inQ = false; const s = String(text || '');
+    while (i < s.length) {
+      const c = s[i];
+      if (inQ) {
+        if (c === '"') { if (s[i + 1] === '"') { field += '"'; i += 2; continue; } inQ = false; i++; continue; }
+        field += c; i++; continue;
+      }
+      if (c === '"') { inQ = true; i++; continue; }
+      if (c === ',') { row.push(field); field = ''; i++; continue; }
+      if (c === '\r') { i++; continue; }
+      if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; i++; continue; }
+      field += c; i++;
+    }
+    row.push(field); rows.push(row);
+    return rows;
+  }
+
+  toObjects(text) {
+    let rows = this.parseCSV(text).filter(r => r.some(c => String(c).trim() !== ''));
+    if (!rows.length) return [];
+    const header = rows[0].map(h => String(h).trim());
+    return rows.slice(1).map(r => {
+      const o = {}; header.forEach((h, idx) => { o[h] = r[idx] != null ? String(r[idx]).trim() : ''; }); return o;
+    });
+  }
+
+  num(s) {
+    if (s == null) return 0;
+    let t = String(s).trim(); if (!t) return 0;
+    t = t.replace(/%/g, '').replace(/\s/g, '').replace(/\./g, '').replace(/,/g, '.');
+    const n = parseFloat(t); return isNaN(n) ? 0 : n;
+  }
+
+  parseDMY(s) {
+    const m = String(s || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
+    const d = new Date(s); return isNaN(d) ? null : d;
+  }
+
+  async fetchText(gid, tries) {
+    tries = tries || 4;
+    let lastErr;
+    for (let i = 0; i < tries; i++) {
+      try {
+        const res = await fetch(this.url(gid), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const t = await res.text();
+        if (!t || !t.trim()) throw new Error('empty');
+        return t;
+      } catch (e) { lastErr = e; await new Promise(r => setTimeout(r, 700 * (i + 1))); }
+    }
+    throw lastErr || new Error('fetch failed');
+  }
+
+  async fetchUrl(url, tries) {
+    tries = tries || 4;
+    let lastErr;
+    for (let i = 0; i < tries; i++) {
+      try {
+        const sep = url.indexOf('?') >= 0 ? '&' : '?';
+        const res = await fetch(url + sep + '_=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const t = await res.text();
+        if (!t || !t.trim()) throw new Error('empty');
+        return t;
+      } catch (e) { lastErr = e; await new Promise(r => setTimeout(r, 700 * (i + 1))); }
+    }
+    throw lastErr || new Error('fetch failed');
+  }
+
+  parseBudget(text) {
+    const all = this.parseCSV(text).filter(r => r.some(c => String(c).trim() !== ''));
+    const rows = [];
+    let total = null;
+    all.forEach(r => {
+      const c0 = String(r[0] || '').trim();
+      const desa = String(r[4] || '').trim();
+      if (/^\d+$/.test(c0) && desa && !/^\d+$/.test(desa)) {
+        // baris data (NO berupa angka & DESA berupa teks — lewati baris nomor kolom)
+        rows.push({
+          no: c0, provinsi: (r[1] || '').trim(), kabupaten: (r[2] || '').trim(),
+          kecamatan: (r[3] || '').trim(), desa: desa,
+          jtm: this.num(r[5]), jtr: this.num(r[6]), gdKva: this.num(r[7]), gdUnit: this.num(r[8]),
+          rJtm: this.num(r[9]), rJtr: this.num(r[10]), rGdKva: this.num(r[11]), rGdUnit: this.num(r[12]),
+          mitra: (r[13] || '').trim(), kontrak: (r[14] || '').trim(), biaya: this.num(r[15]),
+        });
+      } else if (c0.toUpperCase() === 'TOTAL') {
+        // baris TOTAL resmi dari spreadsheet
+        total = { jtm: this.num(r[5]), jtr: this.num(r[6]), gdKva: this.num(r[7]), gdUnit: this.num(r[8]), biaya: this.num(r[15]) };
+      }
+    });
+    return { rows: rows, total: total };
+  }
+
+  async load() {
+    this.setState({ loading: true, error: null });
+    try {
+      // Sequential (not parallel) to avoid Google throttling burst requests
+      const r = await this.fetchText(this.GID.rekap);
+      const h = await this.fetchText(this.GID.harian);
+      const k = await this.fetchText(this.GID.kontrak);
+      let budget = this.state.budget || [];
+      let budgetTotal = this.state.budgetTotal || null;
+      try { const pb = this.parseBudget(await this.fetchUrl(this.BUDGET_URL)); budget = pb.rows; budgetTotal = pb.total; } catch (e) { /* data tambahan opsional */ }
+      const rekapRows = this.toObjects(r);
+      const harianRows = this.toObjects(h);
+      const kontrakRows = this.toObjects(k);
+
+      const kontrakMap = {};
+      kontrakRows.forEach(o => {
+        const key = o['No Kontrak']; if (!key) return;
+        const lon = this.num(o['Longitude']);
+        const lat = this.num(o['Latitude']);
+        kontrakMap[key] = {
+          mitra: o['Mitra'] || '', kabupaten: o['Kabupaten'] || '',
+          distrik: o['Distrik'] || '', desa: o['Desa'] || '',
+          lon: lon || null, lat: lat || null,
+        };
+      });
+
+      const rekap = rekapRows.map(o => {
+        const km = kontrakMap[o['No Kontrak']] || {};
+        const target = this.num(o['Target']);
+        const real = this.num(o['Realisasi']);
+        const sisaRaw = o['Sisa'];
+        const sisa = (sisaRaw != null && String(sisaRaw).trim() !== '') ? this.num(sisaRaw) : Math.max(target - real, 0);
+        return {
+          kontrak: o['No Kontrak'] || '', desa: o['Desa'] || '',
+          kategori: (o['Kategori'] || '').toUpperCase().trim(),
+          kode: o['Kode Item'] || '', uraian: o['Uraian Pekerjaan'] || '',
+          target, real, sisa, satuan: o['Satuan'] || '',
+          mitra: km.mitra || '', kabupaten: km.kabupaten || '', distrik: km.distrik || '',
+          lon: km.lon || null, lat: km.lat || null,
+          progress: target > 0 ? (real / target * 100) : 0,
+        };
+      }).filter(x => x.kontrak);
+
+      const harian = harianRows.map(o => ({
+        tanggal: o['Tanggal'] || '', desa: o['Desa'] || '', kontrak: o['No Kontrak'] || '',
+        mitra: o['Mitra'] || '', kategori: (o['Kategori'] || '').toUpperCase().trim(),
+        uraian: o['Uraian Pekerjaan'] || '', kode: o['Kode Item'] || '',
+        real: this.num(o['Realisasi']), satuan: o['Satuan'] || '', ket: o['Keterangan'] || '',
+      })).filter(x => x.tanggal || x.kontrak);
+
+      const d = new Date();
+      const lastUpdate = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) +
+        ' · ' + d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+      this.setState({ loading: false, rekap, harian, kontrakMap, kontrakCount: kontrakRows.length, budget, budgetTotal, lastUpdate });
+    } catch (e) {
+      this.setState({ loading: false, error: String(e && e.message || e) });
+    }
+  }
+
+  downloadCSV(name, header, rows) {
+    const esc = (v) => { v = v == null ? '' : String(v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const lines = [header.map(esc).join(',')];
+    rows.forEach(r => lines.push(r.map(esc).join(',')));
+    const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  renderVals() {
+    const S = this.state;
+    const fmt = (n) => (Number(n) || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+    const pctS = (n) => { n = Number(n) || 0; return n.toLocaleString('id-ID', { minimumFractionDigits: (n % 1 ? 1 : 0), maximumFractionDigits: 1 }) + '%'; };
+    const pc = (p) => p >= 80 ? { c: 'var(--green)', s: 'var(--greensoft)', l: 'Baik' } : p >= 50 ? { c: 'var(--amber)', s: 'var(--ambersoft)', l: 'Sedang' } : { c: 'var(--red)', s: 'var(--redsoft)', l: 'Rendah' };
+    const sum = (a, k) => a.reduce((t, x) => t + (x[k] || 0), 0);
+    const clamp = (p) => Math.max(0, Math.min(100, p));
+    const f = S.filters;
+    const keys = ['kabupaten', 'distrik', 'desa', 'kontrak', 'kategori', 'mitra', 'uraian'];
+    const matchF = (r, skip) => keys.every(k => k === skip || !f[k] || r[k] === f[k]);
+    const filtered = S.rekap.filter(r => matchF(r));
+    const distinct = (field) => { const set = new Set(); S.rekap.forEach(r => { if (matchF(r, field) && r[field]) set.add(r[field]); }); return [...set].sort(); };
+
+    // ── Jumlah Kontrak & filter kontrak bersumber dari sheet MASTER KONTRAK (gid 681022683) ──
+    const masterContracts = Object.keys(S.kontrakMap || {});
+    const masterSet = new Set(masterContracts);
+    const byContract = {};
+    S.rekap.forEach(r => { (byContract[r.kontrak] = byContract[r.kontrak] || []).push(r); });
+    const contractPasses = (k, skip) => {
+      const rows = byContract[k];
+      if (!rows || !rows.length) return !keys.some(kk => kk !== skip && f[kk]);
+      return rows.some(r => matchF(r, skip));
+    };
+    const jumlahKontrak = masterContracts.filter(k => contractPasses(k)).length;
+    const optKontrakList = masterContracts.filter(k => contractPasses(k, 'kontrak')).sort();
+
+    // KPIs
+    const totalTarget = sum(filtered, 'target'), totalReal = sum(filtered, 'real'), totalSisa = sum(filtered, 'sisa');
+    const progressAll = totalTarget > 0 ? totalReal / totalTarget * 100 : 0;
+    const kpi = {
+      kontrak: jumlahKontrak,
+      desa: (() => { const v = new Set(); filtered.forEach(r => String(r.desa).split(',').forEach(x => { x = x.trim(); if (x) v.add(x); })); return v.size; })(),
+      mitra: new Set(filtered.map(r => r.mitra).filter(Boolean)).size,
+      targetFmt: fmt(totalTarget), realFmt: fmt(totalReal), sisaFmt: fmt(totalSisa),
+      progressFmt: pctS(progressAll), gaugePct: clamp(progressAll) + '%',
+    };
+
+    // categories
+    const cats = ['JTM', 'JTR', 'GARDU'];
+    const catData = cats.map(name => {
+      const rows = filtered.filter(r => r.kategori === name);
+      const t = sum(rows, 'target'), re = sum(rows, 'real');
+      return { name, target: t, real: re, progress: t > 0 ? re / t * 100 : 0 };
+    });
+    const maxCatT = Math.max(1, ...catData.map(c => c.target));
+    const catBars = catData.map(c => ({ name: c.name, targetFmt: fmt(c.target), realFmt: fmt(c.real), targetW: (c.target / maxCatT * 100) + '%', realW: (clamp(c.real / maxCatT * 100)) + '%', progressFmt: pctS(c.progress) }));
+    const catCards = catData.map(c => { const k = pc(c.progress); return { name: c.name, targetFmt: fmt(c.target), realFmt: fmt(c.real), progressFmt: pctS(c.progress), gaugePct: clamp(c.progress) + '%', color: k.c, soft: k.s, label: k.l }; });
+
+    // contracts
+    const cmap = {};
+    filtered.forEach(r => { const k = r.kontrak; if (!cmap[k]) cmap[k] = { kontrak: k, desa: r.desa, mitra: r.mitra, target: 0, real: 0 }; cmap[k].target += r.target; cmap[k].real += r.real; });
+    const contractBars = Object.values(cmap).filter(c => masterSet.has(c.kontrak)).map(c => { const p = c.target > 0 ? c.real / c.target * 100 : 0; const k = pc(p); return { kontrak: c.kontrak, short: (c.kontrak.split('/')[0] || c.kontrak), desa: c.desa, mitra: c.mitra, target: c.target, real: c.real, progress: p, progressFmt: pctS(p), w: clamp(p) + '%', color: k.c }; }).sort((a, b) => b.progress - a.progress);
+
+    // mitra
+    const mmap = {};
+    filtered.forEach(r => { const m = r.mitra; if (!m) return; if (!mmap[m]) mmap[m] = { mitra: m, target: 0, real: 0, kontrak: new Set() }; mmap[m].target += r.target; mmap[m].real += r.real; if (r.kontrak) mmap[m].kontrak.add(r.kontrak); });
+    const mitrasArr = Object.values(mmap).map(m => ({ mitra: m.mitra, real: m.real, realFmt: fmt(m.real), target: m.target, kontrakCount: m.kontrak.size, progress: m.target > 0 ? m.real / m.target * 100 : 0, progressFmt: pctS(m.target > 0 ? m.real / m.target * 100 : 0) })).sort((a, b) => b.real - a.real);
+    const maxMReal = Math.max(1, ...mitrasArr.map(m => m.real));
+    const medals = ['#E7B416', '#9AA7B4', '#C58346'];
+    const mitraRank = mitrasArr.map((m, i) => ({ ...m, rank: i + 1, w: (m.real / maxMReal * 100) + '%', medalBg: i < 3 ? medals[i] : 'var(--border)', medalColor: i < 3 ? '#fff' : 'var(--muted)' }));
+
+    // detail table (paginated)
+    const detailAll = filtered.map(r => { const k = pc(r.progress); return { short: (r.kontrak.split('/')[0] || r.kontrak), kontrak: r.kontrak, desa: r.desa, kategori: r.kategori, kode: r.kode, uraian: r.uraian, targetFmt: fmt(r.target) + ' ' + r.satuan, realFmt: fmt(r.real), sisaFmt: fmt(r.sisa), progress: r.progress, progressFmt: pctS(r.progress), w: clamp(r.progress) + '%', color: k.c }; });
+    const per = 20, total = detailAll.length, pages = Math.max(1, Math.ceil(total / per));
+    const pg = Math.min(S.progPage, pages);
+    const detailRows = detailAll.slice((pg - 1) * per, pg * per);
+    const detailInfo = total ? ('Menampilkan ' + ((pg - 1) * per + 1) + '–' + Math.min(pg * per, total) + ' dari ' + total + ' item') : 'Tidak ada data';
+
+    // harian
+    let H = S.harian.slice();
+    if (S.hMitra) H = H.filter(x => x.mitra === S.hMitra);
+    if (S.hKat) H = H.filter(x => x.kategori === S.hKat);
+    if (S.hSearch) { const q = S.hSearch.toLowerCase(); H = H.filter(x => [x.desa, x.mitra, x.uraian, x.kategori, x.ket, x.kontrak].join(' ').toLowerCase().includes(q)); }
+    const fromD = S.hFrom ? new Date(S.hFrom) : null;
+    const toD = S.hTo ? new Date(S.hTo) : null;
+    H = H.filter(x => { const d = this.parseDMY(x.tanggal); if (!d) return true; if (fromD && d < fromD) return false; if (toD) { const t2 = new Date(toD); t2.setHours(23, 59, 59); if (d > t2) return false; } return true; });
+    const harianRows = H.map(x => ({ tanggal: x.tanggal, desa: x.desa, mitra: x.mitra, kategori: x.kategori, uraian: x.uraian, realFmt: fmt(x.real), satuan: x.satuan, ket: x.ket || 'Selesai' }));
+    const optHMitra = [...new Set(S.harian.map(x => x.mitra).filter(Boolean))].sort();
+    const optHKat = [...new Set(S.harian.map(x => x.kategori).filter(Boolean))].sort();
+
+    // peta lokasi
+    const lmap = {};
+    filtered.forEach(r => { const k = r.desa || '-'; if (!lmap[k]) lmap[k] = { desa: k, kabupaten: r.kabupaten, distrik: r.distrik, kontrak: new Set(), target: 0, real: 0 }; lmap[k].target += r.target; lmap[k].real += r.real; if (r.kontrak) lmap[k].kontrak.add(r.kontrak); });
+    const lokasiRows = Object.values(lmap).map(l => { const p = l.target > 0 ? l.real / l.target * 100 : 0; const k = pc(p); return { desa: l.desa, kabupaten: l.kabupaten || '-', distrik: l.distrik || '-', kontrakCount: l.kontrak.size, progressFmt: pctS(p), color: k.c, soft: k.s }; }).sort((a, b) => b.progress - a.progress);
+
+    // ── Peta lokasi (proyeksi koordinat lon/lat) ──
+    const cmapGeo = {};
+    filtered.forEach(r => {
+      if (r.lon == null || r.lat == null) return;
+      const key = r.kontrak;
+      if (!cmapGeo[key]) cmapGeo[key] = { kontrak: key, desa: r.desa, distrik: r.distrik, kabupaten: r.kabupaten, mitra: r.mitra, lon: r.lon, lat: r.lat, target: 0, real: 0 };
+      cmapGeo[key].target += r.target; cmapGeo[key].real += r.real;
+    });
+    const geoPts = Object.values(cmapGeo);
+    const MW = 1000, MH = 620, mPad = 70;
+    let lons = geoPts.map(p => p.lon), lats = geoPts.map(p => p.lat);
+    let minLon = Math.min(...lons), maxLon = Math.max(...lons), minLat = Math.min(...lats), maxLat = Math.max(...lats);
+    if (!isFinite(minLon)) { minLon = 131; maxLon = 133.5; minLat = -1.2; maxLat = -0.7; }
+    let spanLon = (maxLon - minLon) || 1, spanLat = (maxLat - minLat) || 1;
+    const padLon = spanLon * 0.12 + 0.02, padLat = spanLat * 0.12 + 0.02;
+    minLon -= padLon; maxLon += padLon; minLat -= padLat; maxLat += padLat;
+    spanLon = maxLon - minLon; spanLat = maxLat - minLat;
+    const projX = (lon) => mPad + (lon - minLon) / spanLon * (MW - 2 * mPad);
+    const projY = (lat) => mPad + (maxLat - lat) / spanLat * (MH - 2 * mPad);
+    const mapMarkers = geoPts.map(p => {
+      const prog = p.target > 0 ? p.real / p.target * 100 : 0;
+      const k = pc(prog);
+      const sel = S.selDesa === p.kontrak;
+      return {
+        kontrak: p.kontrak, desa: p.desa, distrik: p.distrik || '-', kabupaten: p.kabupaten || '-', mitra: p.mitra || '-',
+        cx: projX(p.lon), cy: projY(p.lat), r: sel ? 13 : 8.5, color: k.c,
+        lonFmt: p.lon.toFixed(5).replace('.', ','), latFmt: p.lat.toFixed(5).replace('.', ','),
+        progressFmt: pctS(prog), sel,
+        ring: sel ? (k.c) : 'transparent', op: (S.selDesa && !sel) ? 0.45 : 1,
+        onClick: () => this.setState(st => ({ selDesa: st.selDesa === p.kontrak ? null : p.kontrak })),
+      };
+    });
+    // graticule lines
+    const gx = []; const gy = [];
+    const lonStep = spanLon > 2.5 ? 0.5 : (spanLon > 1 ? 0.25 : 0.1);
+    const latStep = spanLat > 2.5 ? 0.5 : (spanLat > 1 ? 0.25 : 0.1);
+    for (let v = Math.ceil(minLon / lonStep) * lonStep; v <= maxLon; v += lonStep) gx.push({ x: projX(v), label: v.toFixed(2).replace('.', ',') + '°E' });
+    for (let v = Math.ceil(minLat / latStep) * latStep; v <= maxLat; v += latStep) gy.push({ y: projY(v), label: v.toFixed(2).replace('.', ',') + '°' });
+    const selMarker = mapMarkers.find(m => m.sel) || null;
+    const mapHasPts = mapMarkers.length > 0;
+    const mapCount = mapMarkers.length;
+
+    // foto placeholders (from daily history)
+    const fotoRows = S.harian.slice(0, 12).map(x => ({ uraian: x.uraian || 'Dokumentasi', desa: x.desa, tanggal: x.tanggal, kategori: x.kategori }));
+
+    // ── Budget & Gardu (sheet RENCANA BIAYA) ──
+    const anyFilter = keys.some(k => f[k]);
+    const villagesSet = new Set();
+    filtered.forEach(r => String(r.desa).split(',').forEach(x => { x = x.trim().toLowerCase(); if (x) villagesSet.add(x); }));
+    const budgetFiltered = anyFilter ? S.budget.filter(b => villagesSet.has((b.desa || '').toLowerCase())) : S.budget;
+    const bt = S.budgetTotal;
+    const useTotal = !anyFilter && bt;
+    const totalBiaya = (useTotal && bt.biaya > 0) ? bt.biaya : sum(budgetFiltered, 'biaya');
+    const totalGdKva = useTotal ? bt.gdKva : sum(budgetFiltered, 'gdKva');
+    const totalGdUnit = useTotal ? bt.gdUnit : sum(budgetFiltered, 'gdUnit');
+    const totalJtm = (useTotal && bt.jtm > 0) ? bt.jtm : sum(budgetFiltered, 'jtm');
+    const totalJtr = (useTotal && bt.jtr > 0) ? bt.jtr : sum(budgetFiltered, 'jtr');
+    const rpShort = (n) => { n = n || 0; if (n >= 1e12) return 'Rp ' + (n / 1e12).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' T'; if (n >= 1e9) return 'Rp ' + (n / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' M'; if (n >= 1e6) return 'Rp ' + (n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' Jt'; return 'Rp ' + n.toLocaleString('id-ID'); };
+    kpi.biayaFmt = rpShort(totalBiaya);
+    kpi.biayaFull = 'Rp ' + totalBiaya.toLocaleString('id-ID');
+    kpi.gdKvaFmt = fmt(totalGdKva);
+    kpi.gdUnitFmt = fmt(totalGdUnit);
+    kpi.jtmFmt = fmt(totalJtm);
+    kpi.jtrFmt = fmt(totalJtr);
+    kpi.jaringanFmt = fmt(totalJtm + totalJtr);
+
+    // ── Rincian per Uraian Pekerjaan (interaktif) ──
+    const um = S.uraianMetric || 'real';
+    const umap = {};
+    S.rekap.filter(r => matchF(r, 'uraian')).forEach(r => { const key = r.uraian || '(Lainnya)'; if (!umap[key]) umap[key] = { uraian: key, kategori: r.kategori, target: 0, real: 0, satuan: r.satuan }; umap[key].target += r.target; umap[key].real += r.real; });
+    let uraianArr = Object.values(umap).map(u => { const p = u.target > 0 ? u.real / u.target * 100 : 0; return { uraian: u.uraian, kategori: u.kategori, satuan: u.satuan, target: u.target, real: u.real, sisa: Math.max(u.target - u.real, 0), progress: p }; });
+    uraianArr.sort((a, b) => (b[um] || 0) - (a[um] || 0));
+    const umMax = um === 'progress' ? 100 : Math.max(1, ...uraianArr.map(u => u[um]));
+    const uraianBars = uraianArr.map(u => {
+      const k = pc(u.progress);
+      const val = um === 'progress' ? u.progress : u[um];
+      const active = f.uraian === u.uraian;
+      return {
+        uraian: u.uraian, kategori: u.kategori,
+        targetFmt: fmt(u.target) + ' ' + (u.satuan || ''), realFmt: fmt(u.real), sisaFmt: fmt(u.sisa), progressFmt: pctS(u.progress),
+        valFmt: um === 'progress' ? pctS(u.progress) : fmt(val),
+        w: clamp(um === 'progress' ? u.progress : (val / umMax * 100)) + '%',
+        color: um === 'progress' ? k.c : 'var(--brand)',
+        rowBg: active ? 'var(--brandsoft)' : 'transparent',
+        dot: k.c,
+        onClick: () => this.setState(st => ({ filters: { ...st.filters, uraian: st.filters.uraian === u.uraian ? '' : u.uraian }, progPage: 1 })),
+      };
+    });
+    const mReal = um === 'real', mTarget = um === 'target', mProgress = um === 'progress';
+    const segStyle = (on) => on ? 'background:var(--brand);color:#fff;' : 'background:transparent;color:var(--muted);';
+
+    // ── Donut komposisi kategori (berdasarkan target) ──
+    const totCatT = Math.max(1, sum(catData, 'target'));
+    const donutColors = ['var(--brand)', 'var(--accent)', '#7a5cff'];
+    let acc = 0;
+    const donutSeg = catData.map((c, i) => { const frac = c.target / totCatT * 100; const seg = { name: c.name, pctFmt: pctS(frac), color: donutColors[i], targetFmt: fmt(c.target), from: acc, to: acc + frac }; acc += frac; return seg; });
+    const donutGradient = 'conic-gradient(' + donutSeg.map(s => s.color + ' ' + s.from + '% ' + s.to + '%').join(',') + ')';
+
+    // ── Kurva-S (Rencana vs Realisasi) & grafik harian ──
+    const W = 1000, Hh = 340, padL = 44, padR = 14, padT = 14, padB = 30;
+    const plotW = W - padL - padR, plotH = Hh - padT - padB;
+    const Xc = (i, n) => padL + (n <= 1 ? 0 : i / (n - 1) * plotW);
+    const Yc = (pct) => padT + (1 - clamp(pct) / 100) * plotH;
+    const hDates = S.harian.map(x => this.parseDMY(x.tanggal)).filter(Boolean).sort((a, b) => a - b);
+    const msWeek = 7 * 24 * 3600 * 1000;
+    const start = hDates.length ? new Date(hDates[0].getTime()) : new Date();
+    const lastD = hDates.length ? hDates[hDates.length - 1] : new Date(start.getTime() + 12 * msWeek);
+    const spanWeeks = Math.max(14, Math.ceil((lastD - start) / msWeek) + 6);
+    const periods = [];
+    for (let i = 0; i <= spanWeeks; i++) periods.push(new Date(start.getTime() + i * msWeek));
+    const np = periods.length;
+    const mid = (np - 1) / 2, kk = 9 / Math.max(1, np - 1);
+    const planRaw = periods.map((d, i) => 1 / (1 + Math.exp(-kk * (i - mid))));
+    const pr0 = planRaw[0], pr1 = planRaw[np - 1] || 1;
+    const planCum = planRaw.map(v => (v - pr0) / ((pr1 - pr0) || 1) * 100);
+    const totalT = totalTarget || 1;
+    const realCum = periods.map(d => { let s = 0; S.harian.forEach(x => { const dt = this.parseDMY(x.tanggal); if (dt && dt <= d) s += x.real; }); return s / totalT * 100; });
+    const sPlanPts = planCum.map((v, i) => Xc(i, np) + ',' + Yc(v)).join(' ');
+    const sRealPts = realCum.map((v, i) => Xc(i, np) + ',' + Yc(v)).join(' ');
+    const sYGrid = [0, 20, 40, 60, 80, 100].map(p => ({ y: Yc(p), label: p + '%' }));
+    const xStep = Math.max(1, Math.ceil(np / 9));
+    const sXLabels = periods.map((d, i) => ({ x: Xc(i, np), i: i, label: d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) })).filter(o => o.i % xStep === 0);
+    const sPlanEnd = pctS(planCum[np - 1]);
+    const sRealEnd = pctS(realCum[np - 1]);
+    const sDeviasi = pctS(realCum[np - 1] - planCum[np - 1]);
+
+    // diagram batang Rencana (Target) vs Realisasi per kategori
+    const maxCatV = Math.max(1, ...catData.map(c => Math.max(c.target, c.real)));
+    const rrBars = catData.map(c => ({ name: c.name, targetH: (c.target / maxCatV * 100) + '%', realH: (c.real / maxCatV * 100) + '%', targetFmt: fmt(c.target), realFmt: fmt(c.real), progressFmt: pctS(c.progress) }));
+
+    // ── Grafik progress harian (Monitoring Harian) ──
+    const dayMap = {};
+    H.forEach(x => { const dt = this.parseDMY(x.tanggal); if (!dt) return; const key = dt.getFullYear() + '-' + dt.getMonth() + '-' + dt.getDate(); if (!dayMap[key]) dayMap[key] = { date: dt, val: 0 }; dayMap[key].val += x.real; });
+    const days = Object.values(dayMap).sort((a, b) => a.date - b.date);
+    let cumv = 0; days.forEach(d => { cumv += d.val; d.cum = cumv; });
+    const maxDay = Math.max(1, ...days.map(d => d.val));
+    const maxCum = Math.max(1, cumv);
+    const dayBars = days.map(d => ({ label: d.date.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }), valFmt: fmt(d.val), h: (d.val / maxDay * 90 + 2) + '%', cumFmt: fmt(d.cum) }));
+    const dnp = days.length;
+    const DXc = (i) => padL + (dnp <= 1 ? plotW / 2 : i / (dnp - 1) * plotW);
+    const DYc = (v) => padT + (1 - v / maxCum) * plotH;
+    const dCumPts = days.map((d, i) => DXc(i) + ',' + DYc(d.cum)).join(' ');
+    const dCumDots = days.map((d, i) => ({ cx: DXc(i), cy: DYc(d.cum), cumFmt: fmt(d.cum) }));
+    const dBarW = dnp > 0 ? Math.min(48, plotW / dnp * 0.5) : 20;
+    const dayRects = days.map((d, i) => { const x = DXc(i); const bh = d.val / maxDay * plotH; return { x: x - dBarW / 2, y: padT + plotH - bh, w: dBarW, h: bh, cx: x, valFmt: fmt(d.val), label: d.date.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) }; });
+    const dHasData = days.length > 0;
+
+    // nav state
+    const P = S.page;
+    const navBg = {}, navColor = {}, navInd = {}, mnav = {};
+    ['dashboard', 'progress', 'harian', 'peta', 'foto', 'laporan', 'setting'].forEach(id => {
+      const a = P === id;
+      navBg[id] = a ? 'rgba(255,255,255,.13)' : 'transparent';
+      navColor[id] = a ? '#ffffff' : 'rgba(255,255,255,.74)';
+      navInd[id] = a ? 'inset 3px 0 0 0 var(--accent)' : 'inset 0 0 0 0 transparent';
+      mnav[id] = a ? 'var(--brand)' : 'var(--muted)';
+    });
+
+    const titles = {
+      dashboard: ['Dashboard Monitoring Lisdes ABT', 'Ringkasan progres proyek — UP2K Papua Barat Daya'],
+      progress: ['Progress Proyek', 'Detail realisasi pekerjaan per item kontrak'],
+      harian: ['Monitoring Harian', 'Riwayat input pekerjaan harian dari lapangan'],
+      peta: ['Peta Lokasi', 'Sebaran lokasi pekerjaan Lisdes ABT'],
+      foto: ['Dokumentasi Foto', 'Galeri dokumentasi pelaksanaan pekerjaan'],
+      laporan: ['Laporan', 'Ekspor laporan progres, kontrak, mitra & kategori'],
+      setting: ['Pengaturan', 'Sumber data, sinkronisasi & informasi sistem'],
+    };
+    const isMobile = S.vw <= 880;
+
+    const setF = (k) => (e) => this.setState(st => ({ filters: { ...st.filters, [k]: e.target.value }, progPage: 1 }));
+    const go = (p) => () => this.setState({ page: p, drawer: false });
+
+    const connOk = S.rekap.length > 0 && !S.error;
+
+    return {
+      loading: S.loading, error: S.error, ready: !S.loading,
+      showError: !S.loading && (!!S.error || S.rekap.length === 0),
+      theme: S.theme, drawerOpen: S.drawer && isMobile, isMobile,
+      brandVar: this.props.brandColor ? ('--brand:' + this.props.brandColor + ';') : '',
+      themeIcon: S.theme === 'dark'
+        ? React.createElement('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, React.createElement('circle', { cx: 12, cy: 12, r: 4 }), React.createElement('path', { d: 'M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4' }))
+        : React.createElement('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, React.createElement('path', { d: 'M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z' })),
+      pageTitle: titles[P][0], pageSubtitle: titles[P][1],
+      lastUpdate: S.lastUpdate || '—',
+      sidebarTransform: (isMobile && !S.drawer) ? 'translateX(-100%)' : 'translateX(0)',
+      contentLeft: isMobile ? '0px' : '258px',
+      burgerDisplay: isMobile ? 'flex' : 'none',
+      updateBoxDisplay: isMobile ? 'none' : 'flex',
+      navBg, navColor, navInd, mnav,
+      showFilters: ['dashboard', 'progress', 'peta'].includes(P),
+      hasFilter: keys.some(k => f[k]),
+      f,
+      optKab: distinct('kabupaten'), optDist: distinct('distrik'), optDesa: distinct('desa'),
+      optKontrak: optKontrakList, optKat: distinct('kategori'), optMitra: distinct('mitra'),
+      // page flags
+      isDash: P === 'dashboard', isProgress: P === 'progress', isHarian: P === 'harian',
+      isPeta: P === 'peta', isFoto: P === 'foto', isLaporan: P === 'laporan', isSetting: P === 'setting',
+      dashGridCols: isMobile ? '1fr' : 'minmax(280px,340px) 1fr',
+      dashGrid2Cols: isMobile ? '1fr' : '1.2fr 1fr',
+      petaGridCols: isMobile ? '1fr' : 'minmax(0,1.6fr) minmax(0,1fr)',
+      uraianGridCols: isMobile ? '1fr' : '1fr 1fr',
+      // data
+      kpi, catBars, catCards, contractBars, mitraRank,
+      uraianBars, uraianMetric: um, mReal, mTarget, mProgress,
+      segReal: segStyle(mReal), segTarget: segStyle(mTarget), segProgress: segStyle(mProgress),
+      hasUraian: !!f.uraian, uraianLabel: f.uraian,
+      donutGradient, donutSeg,
+      sPlanPts, sRealPts, sYGrid, sXLabels, sPlanEnd, sRealEnd, sDeviasi,
+      rrBars,
+      dayBars, dCumPts, dCumDots, dHasData, dayRects,
+      svgPlotX: padL, svgPlotY: padT, svgPlotW: plotW, svgPlotH: plotH, svgPlotRight: padL + plotW,
+      detailRows, detailInfo, progPageInfo: pg + ' / ' + pages,
+      harianRows, harianEmpty: harianRows.length === 0, harianInfo: 'Total ' + harianRows.length + ' catatan harian',
+      optHMitra, optHKat,
+      hSearch: S.hSearch, hFrom: S.hFrom, hTo: S.hTo, hMitra: S.hMitra, hKat: S.hKat,
+      lokasiRows, lokasiCount: lokasiRows.length,
+      mapMarkers, mapHasPts, mapCount, selMarker,
+      mapGX: gx, mapGY: gy,
+      mapW: MW, mapH: MH,
+      clearSel: () => this.setState({ selDesa: null }),
+      fotoRows,
+      rekapCount: S.rekap.length, harianCount: S.harian.length, kontrakCount: S.kontrakCount,
+      connLabel: connOk ? 'Terhubung' : 'Tidak Ada Data', connColor: connOk ? 'var(--green)' : 'var(--red)', connSoft: connOk ? 'var(--greensoft)' : 'var(--redsoft)',
+      // handlers
+      goDashboard: go('dashboard'), goProgress: go('progress'), goHarian: go('harian'),
+      goPeta: go('peta'), goFoto: go('foto'), goLaporan: go('laporan'), goSetting: go('setting'),
+      toggleTheme: () => this.setState(s => ({ theme: s.theme === 'light' ? 'dark' : 'light' })),
+      toggleDrawer: () => this.setState(s => ({ drawer: !s.drawer })),
+      closeDrawer: () => this.setState({ drawer: false }),
+      refresh: () => this.load(),
+      setMetricReal: () => this.setState({ uraianMetric: 'real' }),
+      setMetricTarget: () => this.setState({ uraianMetric: 'target' }),
+      setMetricProgress: () => this.setState({ uraianMetric: 'progress' }),
+      clearUraian: () => this.setState(st => ({ filters: { ...st.filters, uraian: '' } })),
+      setKab: setF('kabupaten'), setDist: setF('distrik'), setDesa: setF('desa'),
+      setKontrak: setF('kontrak'), setKat: setF('kategori'), setMitra: setF('mitra'),
+      resetFilters: () => this.setState({ filters: { kabupaten: '', distrik: '', desa: '', kontrak: '', kategori: '', mitra: '', uraian: '' }, progPage: 1 }),
+      progPrev: () => this.setState(s => ({ progPage: Math.max(1, s.progPage - 1) })),
+      progNext: () => this.setState(s => ({ progPage: Math.min(pages, s.progPage + 1) })),
+      setHSearch: (e) => this.setState({ hSearch: e.target.value }),
+      setHFrom: (e) => this.setState({ hFrom: e.target.value }),
+      setHTo: (e) => this.setState({ hTo: e.target.value }),
+      setHMitra: (e) => this.setState({ hMitra: e.target.value }),
+      setHKat: (e) => this.setState({ hKat: e.target.value }),
+      exportPdf: () => window.print(),
+      exportDetailXls: () => this.downloadCSV('Detail_Progress.csv', ['No Kontrak', 'Desa', 'Kategori', 'Kode', 'Uraian', 'Target', 'Realisasi', 'Sisa', 'Satuan', 'Progress (%)'], filtered.map(r => [r.kontrak, r.desa, r.kategori, r.kode, r.uraian, r.target, r.real, r.sisa, r.satuan, (r.progress).toFixed(2)])),
+      exportHarianXls: () => this.downloadCSV('Monitoring_Harian.csv', ['Tanggal', 'Desa', 'Mitra', 'Kategori', 'Uraian', 'Realisasi', 'Satuan', 'Keterangan'], H.map(x => [x.tanggal, x.desa, x.mitra, x.kategori, x.uraian, x.real, x.satuan, x.ket])),
+      exportKontrakXls: () => this.downloadCSV('Laporan_Kontrak.csv', ['No Kontrak', 'Desa', 'Mitra', 'Target', 'Realisasi', 'Progress (%)'], contractBars.map(c => [c.kontrak, c.desa, c.mitra, c.target, c.real, c.progress.toFixed(2)])),
+      exportMitraXls: () => this.downloadCSV('Laporan_Mitra.csv', ['Rank', 'Mitra', 'Jumlah Kontrak', 'Target', 'Realisasi', 'Progress (%)'], mitraRank.map(m => [m.rank, m.mitra, m.kontrakCount, m.target, m.real, m.progress.toFixed(2)])),
+      exportKategoriXls: () => this.downloadCSV('Laporan_Kategori.csv', ['Kategori', 'Target', 'Realisasi', 'Progress (%)'], catData.map(c => [c.name, c.target, c.real, c.progress.toFixed(2)])),
+    };
+  }
+}
+</script>
+</body>
+</html>
